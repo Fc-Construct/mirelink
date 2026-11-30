@@ -93,6 +93,7 @@ doc.html(`
         <div class="miscTools">
           <button id="inspector"><span>╞</span> inspect</button>
           <button id="calcBtn"><span>∫</span> calculate</button>
+          <button id="spreadBtn" title="Show min–max seating spread envelope for multi-seating averages"><span>▤</span> spread</button>
           <button id="label"><span>▭</span> label</button>
           <button id="download"><span><u>⇩</u></span> save</button>
         </div>
@@ -332,53 +333,56 @@ doc.html(`
                 <button class="readme">Readme</button>
               </div>
               -->
-              <h4 style="margin: 8px 0 4px 0">Graph Overlays</h4>
-              <div class="overlay-controls">
-                <button type="button" class="toggle-eq-overlay" title="Plot pure EQ transfer curve centered on the graph reference">EQ Curve</button>
-                <div class="fft-split-btn">
-                  <button type="button" class="toggle-fft selected" title="Show real-time FFT spectrum behind the main graph during playback">FFT Spectrum</button>
-                  <button type="button" class="toggle-fft-drawer" aria-expanded="false" title="Configure FFT style, signal tap, and speed"><span class="fft-chevron">▾</span></button>
+              <div class="extra-eq-section extra-overlays">
+                <h4 style="margin: 0 0 6px 0">Graph Overlays</h4>
+                <div class="overlay-controls">
+                  <button type="button" class="toggle-eq-overlay" title="Plot pure EQ transfer curve centered on the graph reference">EQ Curve</button>
+                  <div class="fft-split-btn">
+                    <button type="button" class="toggle-fft selected" title="Show real-time FFT spectrum behind the main graph during playback">FFT Spectrum</button>
+                    <button type="button" class="toggle-fft-drawer" aria-expanded="false" title="Configure FFT style, signal tap, and speed"><span class="fft-chevron">▾</span></button>
+                  </div>
+                  <button type="button" class="toggle-fft-peak" title="Hold peak envelope for 1 second above the FFT spectrum">Peak Hold</button>
                 </div>
-                <button type="button" class="toggle-fft-peak" title="Hold peak envelope for 1 second above the FFT spectrum">Peak Hold</button>
-              </div>
-              <div class="fft-drawer hidden" aria-hidden="true">
-                <div class="fft-mode-row" role="group" aria-label="FFT Display Style">
-                  <span class="fft-mode-label">Style</span>
-                  <div class="fft-mode-pills">
-                    <button type="button" class="fft-style selected" data-style="bars">Bars</button>
-                    <button type="button" class="fft-style" data-style="wave">Wave</button>
+                <div class="fft-drawer hidden" aria-hidden="true">
+                  <div class="fft-mode-row" role="group" aria-label="FFT Display Style">
+                    <span class="fft-mode-label">Style</span>
+                    <div class="fft-mode-pills">
+                      <button type="button" class="fft-style selected" data-style="bars">Bars</button>
+                      <button type="button" class="fft-style" data-style="wave">Wave</button>
+                    </div>
+                  </div>
+                  <div class="fft-mode-row" role="group" aria-label="FFT Signal Tap">
+                    <span class="fft-mode-label">Tap</span>
+                    <div class="fft-mode-pills">
+                      <button type="button" class="fft-mode selected" data-mode="post">Post-EQ</button>
+                      <button type="button" class="fft-mode" data-mode="pre">Pre-EQ</button>
+                    </div>
+                  </div>
+                  <div class="fft-mode-row" role="group" aria-label="FFT Response Speed">
+                    <span class="fft-mode-label">Speed</span>
+                    <div class="fft-mode-pills">
+                      <button type="button" class="fft-speed selected" data-speed="slow">Slow</button>
+                      <button type="button" class="fft-speed" data-speed="fast">Fast</button>
+                    </div>
                   </div>
                 </div>
-                <div class="fft-mode-row" role="group" aria-label="FFT Signal Tap">
-                  <span class="fft-mode-label">Tap</span>
-                  <div class="fft-mode-pills">
-                    <button type="button" class="fft-mode selected" data-mode="post">Post-EQ</button>
-                    <button type="button" class="fft-mode" data-mode="pre">Pre-EQ</button>
-                  </div>
+              </div>
+              <div class="extra-eq-section extra-balance">
+                <div class="settings-row" name="tone-gen-range" style="margin-top:0; text-align:center">
+                  <span name="balance-l">Left</span>
+                  <span name="balance-title" style="width:50%">Channel Balance</span>
+                  <span name="balance-r">Right</span>
                 </div>
-                <div class="fft-mode-row" role="group" aria-label="FFT Response Speed">
-                  <span class="fft-mode-label">Speed</span>
-                  <div class="fft-mode-pills">
-                    <button type="button" class="fft-speed selected" data-speed="slow">Slow</button>
-                    <button type="button" class="fft-speed" data-speed="fast">Fast</button>
-                  </div>
+                <div class="settings-row" style="margin:3px 0 6px 0;">
+                  <span><input id="vol-left" name="vol-left" type="number" min="-10" max="0" step="0.1" value="0"></input></span>
+                  <span name="title"></span>
+                  <span><input id="vol-right" name="vol-right" type="number" min="-10" max="0" step="0.1" value="0"></input></span>
+                </div>
+                <div class="settings-row" name="tone-gen-range" style="margin:3px 0 0 0;">
+                  <input name="balance-vol" type="range" min="-10" max="10" step="0.1" value="0"></input>
                 </div>
               </div>
-              <h4 style="margin:0 0 3px 0">Miscellaneous</h4>
-              <div class="settings-row" name="tone-gen-range" style="margin-top:0; text-align:center">
-                <span name="balance-l">Left</span>
-                <span name="balance-title" style="width:50%">Channel Balance</span>
-                <span name="balance-r">Right</span>
-              </div>
-              <div class="settings-row" style="margin:3px 0 6px 0;">
-                <span><input id="vol-left" name="vol-left" type="number" min="-10" max="0" step="0.1" value="0"></input></span>
-                <span name="title"></span>
-                <span><input id="vol-right" name="vol-right" type="number" min="-10" max="0" step="0.1" value="0"></input></span>
-              </div>
-              <div class="settings-row" name="tone-gen-range" style="margin:3px 0 6px 0;">
-                <input name="balance-vol" type="range" min="-10" max="10" step="0.1" value="0"></input>
-              </div>
-              <div class="exports">
+              <div class="exports extra-eq-section">
                 <button class="import-filters">Import EQ</button>
                 <button class="export-filters">Export Parametric EQ</button>
                 <button class="export-graphic-filters">Export Graphic EQ (Wavelet)</button>
@@ -591,6 +595,7 @@ rangeSel.on("click", function (_,i) {
     let dur = Math.min(r,s)===0 && Math.max(r,s)===2 ? 1100 : 700;
     clearLabels();
     gpath.selectAll("path").transition().duration(dur).attr("d", drawLine);
+    if (typeof updateSpreadBands === "function") { updateSpreadBands(dur); }
     if (typeof window.transitionEQOverlay === "function") { window.transitionEQOverlay(dur); }
     let e = edgeWs[s];
     fadeEdge.transition().duration(dur).attrs(i=>({x:i?W-e[i]:0, width:e[i]}));
@@ -672,6 +677,7 @@ dB.updatey = function (dom) {
     let getTr = o => o ? "translate(0,"+(y(o)-y(0))+")" : null;
     //clearLabels();
     gpath.selectAll("path").call(redrawLine);
+    if (typeof updateSpreadBands === "function") { updateSpreadBands(); }
     if (typeof window.redrawEQOverlay === "function") { window.redrawEQOverlay(); }
     if (typeof window.refreshCalcBadge === "function") { window.refreshCalcBadge(); }
 }
@@ -1873,20 +1879,203 @@ var activePhones = [];
 let baseline0 = { p:null, l:null, fn:l=>l },
     baseline = baseline0;
 
+let spreadEnabled = false;
+let spreadArea = d3.area()
+    .x(d => x(d[0]))
+    .y0(d => y(d[1]))
+    .y1(d => y(d[2]))
+    .curve(d3.curveNatural);
+
 let gpath = gr.insert("g",".dBScaler, g.labels-layer, g.tools-layer")
     .attr("fill","none")
     .attr("stroke-width",2.1)
     .attr("class", "curves-g")
     .attr("mask","url(#graphFade)");
+let spreadLayer = gr.insert("g", "g.curves-g, .dBScaler, g.labels-layer, g.tools-layer")
+    .attr("class", "spread-layer")
+    .attr("mask", "url(#graphFade)")
+    .style("pointer-events", "none");
 let eqOverlayLayer = gr.insert("g", ".dBScaler, g.labels-layer, g.tools-layer")
     .attr("class", "eq-overlay-layer")
     .attr("mask", "url(#graphFade)")
     .style("pointer-events", "none");
+
+function computeSpreadEnvelope(samples) {
+    if (!samples || samples.length < 2) return null;
+    let len = samples[0].length;
+    if (!len) return null;
+    for (let s = 1; s < samples.length; s++) {
+        if (!samples[s] || samples[s].length < len) len = samples[s] ? samples[s].length : 0;
+    }
+    if (!len) return null;
+    let minLine = new Array(len);
+    let maxLine = new Array(len);
+    for (let i = 0; i < len; i++) {
+        let freq = samples[0][i][0];
+        let lo = samples[0][i][1];
+        let hi = lo;
+        for (let s = 1; s < samples.length; s++) {
+            let v = samples[s][i][1];
+            if (v < lo) lo = v;
+            if (v > hi) hi = v;
+        }
+        minLine[i] = [freq, lo];
+        maxLine[i] = [freq, hi];
+    }
+    return { minLine, maxLine };
+}
+
+function drawSpreadBandPath(band) {
+    if (!band || !band.env) return "";
+    let low = baseline.fn(band.env.minLine);
+    let high = baseline.fn(band.env.maxLine);
+    let pts = new Array(low.length);
+    for (let i = 0; i < low.length; i++) {
+        pts[i] = [low[i][0], low[i][1], high[i][1]];
+    }
+    return spreadArea(pts);
+}
+
+function collectSpreadBands() {
+    if (!spreadEnabled || !activePhones || !activePhones.length) return [];
+    let bands = [];
+    activePhones.forEach(p => {
+        if (!p || !p.active || p.hide || p.isTarget || p.isPrefBounds || p.isSandboxEQ) return;
+        if (!p.channels || !p.channels.length || !p.activeCurves || !p.activeCurves.length) return;
+        let state = p.channelState;
+        let avail = getAvailableChannelInfo(p);
+        let pKey = (p.eqSnapshotId ? p.eqSnapshotId + ":" : "") + (p.id !== undefined ? p.id : p.fileName);
+
+        let findColorCurve = (ch) => {
+            if (ch === "AVG") {
+                return p.activeCurves.find(c => c.channel === "AVG" || (c.id && c.id.indexOf("AVG") !== -1)) || p.activeCurves[0];
+            }
+            let chIdx = ch === "L" ? 0 : 1;
+            return p.activeCurves.find(c => c.channel === ch || c.chIdx === chIdx) || p.activeCurves[0];
+        };
+
+        // Case 1: L+R AVG is visible — render one combined spread band rather than stacking 3 bands
+        if (state && state.LR && state.LR.visible && avail.hasLR) {
+            let st = state.LR.seating;
+            let samples = [];
+            if (st === "all") {
+                let avgCurvesList = p.activeCurves
+                    .filter(c => (c.channel === "AVG" || (c.id && c.id.indexOf("AVG") !== -1)) && c.l && c.l.length)
+                    .map(c => c.l);
+                samples = avgCurvesList.length >= 2
+                    ? avgCurvesList
+                    : avail.left.map(s => s.curve).concat(avail.right.map(s => s.curve));
+            } else {
+                let seatNum = parseInt(st, 10);
+                if (!isNaN(seatNum)) {
+                    let lSamp = avail.left.find(s => s.seatNum === seatNum);
+                    let rSamp = avail.right.find(s => s.seatNum === seatNum);
+                    samples = [lSamp && lSamp.curve, rSamp && rSamp.curve].filter(Boolean);
+                } else {
+                    samples = avail.left.map(s => s.curve).concat(avail.right.map(s => s.curve));
+                }
+            }
+            let env = computeSpreadEnvelope(samples);
+            if (env) {
+                bands.push({
+                    key: pKey + ":LR",
+                    p: p,
+                    channel: "AVG",
+                    colorCurve: findColorCurve("AVG"),
+                    opacity: 0.22,
+                    env: env
+                });
+            }
+            return;
+        }
+
+        // Case 2: Individual L and/or R channels showing AVG or ALL with 2+ seatings
+        let rSamples = (state && state.R && state.R.visible && (state.R.seating === "avg" || state.R.seating === "all") && avail.right.length >= 2)
+            ? avail.right.map(s => s.curve) : null;
+        let lSamples = (state && state.L && state.L.visible && (state.L.seating === "avg" || state.L.seating === "all") && avail.left.length >= 2)
+            ? avail.left.map(s => s.curve) : null;
+        let dualEar = !!(rSamples && lSamples);
+        let bandOpacity = dualEar ? 0.15 : 0.22;
+
+        if (lSamples) {
+            let env = computeSpreadEnvelope(lSamples);
+            if (env) {
+                bands.push({
+                    key: pKey + ":L",
+                    p: p,
+                    channel: "L",
+                    colorCurve: findColorCurve("L"),
+                    opacity: bandOpacity,
+                    env: env
+                });
+            }
+        }
+        if (rSamples) {
+            let env = computeSpreadEnvelope(rSamples);
+            if (env) {
+                bands.push({
+                    key: pKey + ":R",
+                    p: p,
+                    channel: "R",
+                    colorCurve: findColorCurve("R"),
+                    opacity: bandOpacity,
+                    env: env
+                });
+            }
+        }
+    });
+    return bands;
+}
+
+function updateSpreadBands(transitionDur) {
+    if (!spreadLayer) return;
+    let bands = collectSpreadBands();
+    let getTr = o => o ? "translate(0," + (y(o) - y(0)) + ")" : null;
+    let sel = spreadLayer.selectAll("path.spread-band").data(bands, d => d.key);
+    let merged = sel.join("path")
+        .attr("class", "spread-band")
+        .attr("stroke", "none")
+        .attr("fill", d => getColor_AC(d.colorCurve))
+        .attr("fill-opacity", d => d.opacity);
+
+    if (transitionDur && transitionDur > 0) {
+        merged.transition().duration(transitionDur).ease(d3.easeQuad)
+            .attr("transform", d => getTr(getOffset(d.p)))
+            .attr("d", drawSpreadBandPath);
+    } else {
+        merged.interrupt()
+            .attr("transform", d => getTr(getOffset(d.p)))
+            .attr("d", drawSpreadBandPath);
+    }
+}
+
+let spreadButton = doc.select("#spreadBtn");
+function setSpreadEnabled(on, skipUrlSync) {
+    spreadEnabled = !!on;
+    if (spreadButton && !spreadButton.empty()) {
+        spreadButton.classed("selected", spreadEnabled);
+    }
+    updateSpreadBands();
+    if (!skipUrlSync && typeof window.syncShareUrl === "function") {
+        window.syncShareUrl();
+    }
+}
+if (spreadButton && !spreadButton.empty()) {
+    spreadButton.on("click", function() {
+        setSpreadEnabled(!spreadEnabled, false);
+        if (spreadEnabled && typeof window.trackFeatureUsed === "function") {
+            window.trackFeatureUsed("spread_toggle");
+        }
+    });
+}
+
 function hl(p, h) {
     if (typeof h === "function") {
         gpath.selectAll("path").filter(c => c.p === p).classed("highlight", c => !!h(c));
+        spreadLayer.selectAll("path.spread-band").filter(b => b.p === p).classed("highlight", b => !!h(b.colorCurve));
     } else {
         gpath.selectAll("path").filter(c => c.p === p).classed("highlight", !!h);
+        spreadLayer.selectAll("path.spread-band").filter(b => b.p === p).classed("highlight", !!h);
     }
 }
 let table = doc.select(".curves");
@@ -2172,6 +2361,7 @@ function setBaseline(b, no_transition) {
     reNormalizeActivePhones();
     updateYCenter();
     if (no_transition) {
+        if (typeof updateSpreadBands === "function") { updateSpreadBands(0); }
         if (typeof window.redrawEQOverlay === "function") { window.redrawEQOverlay(); }
         return;
     }
@@ -2180,6 +2370,7 @@ function setBaseline(b, no_transition) {
         .transition().duration(500).ease(d3.easeQuad)
         .attr("transform", c => getTr(getOffset(c.p)))
         .attr("d", drawLine);
+    if (typeof updateSpreadBands === "function") { updateSpreadBands(500); }
     if (typeof window.redrawEQOverlay === "function") { window.redrawEQOverlay(); }
     table.selectAll("tr").select(".button")
         .classed("selected", p => p===baseline.p || (p.basedOn && p.basedOn===baseline.p));
@@ -2221,34 +2412,100 @@ let ifURL = typeof share_url !== "undefined" && share_url;
 let baseTitle = typeof page_title !== "undefined" ? page_title : "Haruto's Graph Tool (CrinGraph)";
 let baseDescription = typeof page_description !== "undefined" ? page_description : "View and compare frequency response graphs";
 let baseURL;  // Set by setInitPhones
+let hasSharedTiltParams = false;
+let pendingSharedEQ = null;
+let sharedModelFileNames = [];
+let shareUrlSyncTimer = null;
+
+function formatCompactNum(val) {
+    let n = Number(val);
+    if (!Number.isFinite(n)) return "0";
+    return Number(n.toFixed(2)).toString();
+}
+
 function addPhonesToUrl() {
+    if (!baseURL) return;
     let title = baseTitle,
         url = baseURL,
         visibleSharePhones = activePhones.filter(p => !p.isDynamic && !p.isPrefBounds),
-        names = visibleSharePhones.map(p => (p.isTarget && p.phone === "Custom Tilt") ? (default_DF_name + " Target") : p.fileName),
+        shareModels = visibleSharePhones.filter(p => !p.isTarget),
+        shareTargets = visibleSharePhones.filter(p => p.isTarget),
+        hasTiltableActive = shareTargets.some(p =>
+            p.phone === "Custom Tilt" || tiltableTargets.includes(p.dispName)
+        ),
+        nonTiltTargets = shareTargets.filter(p =>
+            !(p.phone === "Custom Tilt" || tiltableTargets.includes(p.dispName))
+        ),
+        modelFileNames = shareModels.map(p => p.fileName),
+        shareList = nonTiltTargets.map(p => p.fileName).concat(modelFileNames),
         namesCombined = visibleSharePhones.map(p => p.fileName).join(", ");
-    
-    if (names.length) {
-        url += "?share=" + encodeURI(names.join().replace(/ /g,"_"));
+
+    let params = [];
+    if (shareList.length) {
+        params.push("s=" + shareList.map(n => encodeURIComponent(n.replace(/ /g, "_"))).join(","));
         title = namesCombined + " - " + title;
     }
-    let hasTiltableActive = visibleSharePhones.some(p =>
-        p.isTarget && (p.phone === "Custom Tilt" || tiltableTargets.includes(p.dispName))
-    );
+
     if (hasTiltableActive) {
-        url += "&bass="+boost+"&tilt="+tilt+"&treble="+treble+"&ear="+ear;
+        if (Math.abs(tilt - default_tilt) > 1e-6) params.push("t=" + formatCompactNum(tilt));
+        if (Math.abs(boost - default_bass_shelf) > 1e-6) params.push("b=" + formatCompactNum(boost));
+        if (Math.abs(treble - default_treble) > 1e-6) params.push("tr=" + formatCompactNum(treble));
+        if (Math.abs(ear - default_ear) > 1e-6) params.push("e=" + formatCompactNum(ear));
+    } else if (nonTiltTargets.length === 0 && shareModels.length > 0) {
+        params.push("r=0");
     }
+
+    if (norm_sel === 1) {
+        if (Math.abs(norm_fr - default_norm_hz) > 1e-6) {
+            params.push("n=" + formatCompactNum(norm_fr));
+        }
+    } else {
+        params.push("n=" + formatCompactNum(norm_phon) + "d");
+    }
+
+    if (spreadEnabled) {
+        params.push("sp=1");
+    }
+
+    if (typeof window.getShareableEQParam === "function") {
+        let eqParam = window.getShareableEQParam(modelFileNames);
+        if (eqParam) {
+            params.push("eq=" + eqParam);
+        }
+    }
+
+    if (params.length) {
+        url += "?" + params.join("&");
+    }
+
     let canLink = targetWindow.document.querySelector("link[rel='canonical']");
     if (canLink) {
-        canLink.setAttribute("href", names.length === 1 ? url : baseURL);
+        canLink.setAttribute("href", shareList.length === 1 ? url : baseURL);
     }
-    targetWindow.history.replaceState("", title, url);
+    try {
+        targetWindow.history.replaceState("", title, url);
+    } catch (e) {}
     targetWindow.document.title = title;
     let metaDesc = targetWindow.document.querySelector("meta[name='description']");
     if (metaDesc) {
         metaDesc.setAttribute("content", baseDescription + ", including " + namesCombined + ".");
     }
 }
+
+window.syncShareUrl = function(immediate) {
+    if (!ifURL) return;
+    if (immediate) {
+        clearTimeout(shareUrlSyncTimer);
+        shareUrlSyncTimer = null;
+        addPhonesToUrl();
+        return;
+    }
+    clearTimeout(shareUrlSyncTimer);
+    shareUrlSyncTimer = setTimeout(() => {
+        shareUrlSyncTimer = null;
+        addPhonesToUrl();
+    }, 180);
+};
 
 function setModeEmbed() {
     document.querySelector("body").setAttribute("embed-mode", "true");
@@ -2305,6 +2562,7 @@ function updatePaths(trigger) {
     });
     let t = graphLines.filter(c=>c.p.isTarget).attr("class", "target");
     if (targetColorCustom) t.attr("stroke", targetColorCustom);
+    if (typeof updateSpreadBands === "function") { updateSpreadBands(); }
     if (ifURL && !trigger) addPhonesToUrl();
     if (stickyLabels) drawLabels();
     if (typeof window.syncGraphHeader === "function") { window.syncGraphHeader(); }
@@ -2689,7 +2947,7 @@ function finalizeRemovedPhones(removedList, options) {
 function clearUnpinnedExcept(keepObj, options) {
     let opts = options || {};
     let isTargetMode = !!(keepObj && keepObj.isTarget);
-    let keep = q => q === keepObj || q.pin || q.isTarget !== isTargetMode || q.isPrefBounds;
+    let keep = q => q === keepObj || q.pin || (!!q.isTarget !== isTargetMode) || q.isPrefBounds || (!!opts.preserveOwnEQ && q.eqParent === keepObj);
     let toRemove = activePhones.filter(q => !keep(q));
     if (!toRemove.length) return false;
 
@@ -2727,7 +2985,7 @@ function showPhone(p, exclusive, suppressVariant, trigger) {
         let existingFirst = activePhones.find(q => (q === p || q.copyOf === p) && q.fileName === fn0);
         if (existingFirst) {
             if (exclusive) {
-                clearUnpinnedExcept(existingFirst, { noBaselineTransition: true });
+                clearUnpinnedExcept(existingFirst, { noBaselineTransition: true, preserveOwnEQ: true });
             }
             if (!suppressVariant) {
                 setVariantTreeOpen(p, true);
@@ -2826,7 +3084,7 @@ function showPhone(p, exclusive, suppressVariant, trigger) {
     normalizePhone(p); p.offset=p.offset||0;
 
     if (exclusive) {
-        clearUnpinnedExcept(p, { skipRender: true, noBaselineTransition: true });
+        clearUnpinnedExcept(p, { skipRender: true, noBaselineTransition: true, preserveOwnEQ: wasActiveBeforeShow });
     }
 
     if (activePhones.indexOf(p)===-1) {
@@ -2854,13 +3112,16 @@ function showPhone(p, exclusive, suppressVariant, trigger) {
     }
 
     if (p.isTarget && tiltableTargets.includes(p.dispName) && p.phone !== "Custom Tilt") { // Tilt the target
+        let preserveSharedTilt = (trigger === "share" || trigger === "embed") && hasSharedTiltParams;
         if (p.dispName === "Fc-Construct DF-HRTF") {
             customTiltName = p.dispName;
             if (df !== p) {
                 removePhone(df);
                 df = p;
             }
-            boost = 0; tilt = 0; ear = 0; treble = 0;
+            if (!preserveSharedTilt) {
+                boost = 0; tilt = 0; ear = 0; treble = 0;
+            }
             updateDispVals();
         } else if (p.dispName === "10 dB downwards tilt") {
             customTiltName = p.dispName;
@@ -2868,7 +3129,9 @@ function showPhone(p, exclusive, suppressVariant, trigger) {
                 removePhone(df);
                 df = p;
             }
-            boost = 0; tilt = -1; ear = 0; treble = 0;
+            if (!preserveSharedTilt) {
+                boost = 0; tilt = -1; ear = 0; treble = 0;
+            }
             updateDispVals();
         } else if (p.dispName === "CUSTOM") {
             // Keep current df and adjustments
@@ -3054,7 +3317,7 @@ function variantClickName(base, d) {
     }
     // Exclusive selection (treats variants just like models from the user's perspective)
     if (d.activeObj) {
-        clearUnpinnedExcept(d.activeObj);
+        clearUnpinnedExcept(d.activeObj, { preserveOwnEQ: true });
         renderVariantTree(base);
         return;
     }
@@ -3171,46 +3434,87 @@ Promise.all([
     loadFromShare = 0;
     
     if (ifURL) {
-        let url = targetWindow.location.href,
-            par = "share=",
-            emb = "embed",
-            cDFb = "bass=",
-            cDFt = "tilt=",
-            cDFtr = "treble=",
-            cDFe = "ear=";
-        baseURL = url.split("?").shift();
-        let match = decodeURIComponent(url.replace(/_/g," ")).match(/share=([^&]+)/);
-        let str = match && match[1] ? match[1].replace("share=", "") : null;
-        let cTiltParams = decodeURIComponent(url.replace(/_/g," ")).match(/bass=([^&]+)&tilt=([^&]+)&treble=([^&]+)&ear=([^&]+)/);
-        if (url.includes(par) && url.includes(emb)) {
-            initReq = str.split(",");
-            loadFromShare = 2;
-            
-            setModeEmbed();
-        } else if (url.includes(par)) {
-            initReq = str.split(",");
-            loadFromShare = 1;
-        } else if (url.includes(emb)) {
-            setModeEmbed();
+        let url = targetWindow.location.href;
+        let qIdx = url.indexOf("?");
+        baseURL = qIdx >= 0 ? url.slice(0, qIdx) : url;
+        let queryStr = qIdx >= 0 ? url.slice(qIdx + 1).split("#")[0] : "";
+        let sp = new URLSearchParams(queryStr);
+        let isEmbed = sp.has("embed") || queryStr.includes("embed");
+        let rawShare = sp.get("s");
+        if (rawShare === null) rawShare = sp.get("share");
+
+        hasSharedTiltParams = false;
+        let parseParamNum = (shortKey, longKey, setter) => {
+            let raw = sp.get(shortKey);
+            if (raw === null) raw = sp.get(longKey);
+            if (raw !== null && raw !== "") {
+                let parsed = parseFloat(raw);
+                if (Number.isFinite(parsed)) {
+                    setter(parsed);
+                    hasSharedTiltParams = true;
+                }
+            }
+        };
+        parseParamNum("b", "bass", v => { boost = v; });
+        parseParamNum("t", "tilt", v => { tilt = v; });
+        parseParamNum("tr", "treble", v => { treble = v; });
+        parseParamNum("e", "ear", v => { ear = v; });
+
+        // Restore compact Normalize param (e.g. n=200 for Hz or n=60d for dB)
+        let rawNorm = sp.get("n");
+        if (rawNorm) {
+            if (/d$/i.test(rawNorm)) {
+                let dbVal = parseFloat(rawNorm.slice(0, -1));
+                if (Number.isFinite(dbVal) && dbVal >= 20 && dbVal <= 120) {
+                    norm_sel = 0;
+                    norm_phon = dbVal;
+                    let dbInput = document.querySelector(".normalize input#norm-db") || document.querySelectorAll(".normalize input")[0];
+                    if (dbInput) dbInput.value = dbVal;
+                    norms.classed("selected", (_, idx) => idx === norm_sel);
+                }
+            } else {
+                let hzVal = parseFloat(rawNorm);
+                if (Number.isFinite(hzVal) && hzVal >= 20 && hzVal <= 20000) {
+                    norm_sel = 1;
+                    norm_fr = hzVal;
+                    let hzInput = document.querySelector("input#norm-fr");
+                    if (hzInput) hzInput.value = hzVal;
+                    norms.classed("selected", (_, idx) => idx === norm_sel);
+                }
+            }
         }
 
-        if (cTiltParams) {
-            if (url.includes(cDFb)) {
-                let parsedBass = parseFloat(cTiltParams[1]);
-                if (Number.isFinite(parsedBass)) boost = parsedBass;
+        // Restore optional Spread toggle param (?sp=1)
+        if (sp.get("sp") === "1") {
+            setSpreadEnabled(true, true);
+        }
+
+        // Capture optional compact EQ param to hydrate once shared phones finish loading
+        let rawEq = sp.get("eq");
+        pendingSharedEQ = (rawEq && rawEq.trim()) ? rawEq.trim() : null;
+        sharedModelFileNames = [];
+
+        let refOff = sp.get("r") === "0";
+        if (rawShare !== null) {
+            let parsedItems = rawShare
+                .split(",")
+                .map(item => item.replace(/_/g, " ").trim())
+                .filter(Boolean);
+            let knownTargetNames = new Set(
+                (targets || []).reduce((acc, grp) => acc.concat((grp.files || []).map(f => f + " Target")), [])
+            );
+            let hasExplicitTarget = parsedItems.some(item => knownTargetNames.has(item) || / Target$/i.test(item));
+            sharedModelFileNames = parsedItems.filter(item => !knownTargetNames.has(item) && !/ Target$/i.test(item));
+            if (!hasExplicitTarget && !refOff && typeof default_DF_name === "string" && default_DF_name) {
+                parsedItems.unshift(default_DF_name + " Target");
             }
-            if (url.includes(cDFt)) {
-                let parsedTilt = parseFloat(cTiltParams[2]);
-                if (Number.isFinite(parsedTilt)) tilt = parsedTilt;
-            }
-            if (url.includes(cDFtr)) {
-                let parsedTreb = parseFloat(cTiltParams[3]);
-                if (Number.isFinite(parsedTreb)) treble = parsedTreb;
-            }
-            if (url.includes(cDFe)) {
-                let parsedEar = parseFloat(cTiltParams[4]);
-                if (Number.isFinite(parsedEar)) ear = parsedEar;
-            }
+            initReq = parsedItems;
+            loadFromShare = isEmbed ? 2 : 1;
+            if (isEmbed) setModeEmbed();
+        } else if (isEmbed) {
+            setModeEmbed();
+        } else if (refOff && Array.isArray(initReq)) {
+            initReq = initReq.filter(item => !/ Target$/i.test(item));
         }
     }
     
@@ -3489,19 +3793,29 @@ Promise.all([
         callback(null);
     };
 
-    // init phone poofing bandaid
+    // init phone poofing bandaid + shared EQ hydration once models finish loading
     if (ifURL) {
         let lastSig = null, stable = 0, attempts = 0;
+        let finalizeInitSync = () => {
+            if (pendingSharedEQ && typeof window.applySharedEQParam === "function") {
+                let eqPayload = pendingSharedEQ;
+                pendingSharedEQ = null;
+                window.applySharedEQParam(eqPayload, sharedModelFileNames);
+            }
+            addPhonesToUrl();
+        };
         (function trySync() {
             let sig = activePhones
                 .filter(p => !p.isDynamic && !p.isPrefBounds)
                 .map(p => p.fileName).join("|");
-            if (sig === lastSig) {
-                if (++stable >= 2) { addPhonesToUrl(); return; }
+            let readyForModels = !sharedModelFileNames.length ||
+                sharedModelFileNames.every(fn => activePhones.some(p => !p.isTarget && p.fileName === fn));
+            if (sig === lastSig && readyForModels) {
+                if (++stable >= 2) { finalizeInitSync(); return; }
             } else {
                 lastSig = sig; stable = 0;
             }
-            if (++attempts >= 10) { addPhonesToUrl(); return; }
+            if (++attempts >= 12) { finalizeInitSync(); return; }
             setTimeout(trySync, 300);
         })();
     }
@@ -4079,16 +4393,26 @@ function copyUrlInit() {
     let copyUrlButton = document.querySelector("button#copy-url");
 
     copyUrlButton.addEventListener("click", function(e) {
-        let urlHost = document.createElement('input'),
-            currentUrl = targetWindow.location.href;
+        if (ifURL) {
+            window.syncShareUrl(true);
+        }
+        let currentUrl = targetWindow.location.href;
 
-        urlHost.setAttribute("style","position: fixed; opacity: 0.0;");
-        urlHost.value = currentUrl;
-        document.body.appendChild(urlHost);
+        let fallbackCopy = () => {
+            let urlHost = document.createElement('input');
+            urlHost.setAttribute("style","position: fixed; opacity: 0.0;");
+            urlHost.value = currentUrl;
+            document.body.appendChild(urlHost);
+            urlHost.select();
+            try { document.execCommand('copy'); } catch (err) {}
+            document.body.removeChild(urlHost);
+        };
 
-        urlHost.select();
-        document.execCommand('copy');
-        document.body.removeChild(urlHost);
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(currentUrl).catch(fallbackCopy);
+        } else {
+            fallbackCopy();
+        }
 
         e.stopPropagation();
 
@@ -4425,6 +4749,24 @@ function enableHorizontalDragScroll(el) {
             e.preventDefault();
         }
     }, { passive: false });
+
+    function updateScrollCue() {
+        const maxScroll = el.scrollWidth - el.clientWidth;
+        const canLeft = maxScroll > 4 && el.scrollLeft > 4;
+        const canRight = maxScroll > 4 && el.scrollLeft < maxScroll - 4;
+        el.classList.toggle("can-scroll-left", canLeft);
+        el.classList.toggle("can-scroll-right", canRight);
+    }
+
+    el.addEventListener("scroll", updateScrollCue, { passive: true });
+    window.addEventListener("resize", updateScrollCue);
+    if (typeof ResizeObserver === "function") {
+        const ro = new ResizeObserver(updateScrollCue);
+        ro.observe(el);
+    }
+    updateScrollCue();
+    window.requestAnimationFrame(updateScrollCue);
+    window.setTimeout(updateScrollCue, 250);
 }
 window.enableHorizontalDragScroll = enableHorizontalDragScroll;
 enableHorizontalDragScroll(document.querySelector("div.tools"));

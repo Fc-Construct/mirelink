@@ -355,6 +355,10 @@ function addExtra() {
         if (btnEqOverlay) {
             btnEqOverlay.classList.toggle("selected", eqSession.overlayEnabled);
         }
+        if (landscapeEqToggleBtn) {
+            landscapeEqToggleBtn.classList.toggle("is-active", eqSession.overlayEnabled);
+            landscapeEqToggleBtn.setAttribute("aria-pressed", eqSession.overlayEnabled ? "true" : "false");
+        }
     }
 
     const boundHoverRows = new WeakSet();
@@ -645,6 +649,12 @@ function addExtra() {
 
     let hoveredBandIdx = null;
     let activeDragIdx = null;
+    let selectedTouchBandIdx = null;
+    let lastTapState = { bandIdx: -1, time: 0 };
+    let touchPillEl = null;
+    let touchScrubState = null;
+    let landscapeEqDockEl = null;
+    let landscapeEqToggleBtn = null;
     let wheelTipTimer = null;
     let dragState = null;
     let handleLayerEventsBound = false;
@@ -731,7 +741,7 @@ function addExtra() {
 
     function drawEQBandPreview(center, items) {
         if (typeof eqOverlayLayer === "undefined" || !eqOverlayLayer || eqOverlayLayer.empty()) return;
-        let focusIdx = activeDragIdx !== null ? activeDragIdx : hoveredBandIdx;
+        let focusIdx = activeDragIdx !== null ? activeDragIdx : (hoveredBandIdx !== null ? hoveredBandIdx : selectedTouchBandIdx);
         let focusItem = focusIdx !== null ? items.find(it => it.idx === focusIdx) : null;
         let previewPts = focusItem ? buildEQOverlayData([focusItem.filter]) : [];
         let previewSel = eqOverlayLayer.selectAll("path.eq-band-preview")
@@ -756,7 +766,14 @@ function addExtra() {
         let { tooltipGroup } = ensureHandleSubgroups();
         if (!tooltipGroup || tooltipGroup.empty()) return;
         let focusIdx = activeDragIdx !== null ? activeDragIdx : hoveredBandIdx;
-        let focusItem = focusIdx !== null ? items.find(it => it.idx === focusIdx) : null;
+        let pillShowingForFocus =
+            selectedTouchBandIdx !== null &&
+            focusIdx === selectedTouchBandIdx &&
+            touchPillEl &&
+            !touchPillEl.classList.contains("is-hidden");
+        let focusItem = (!pillShowingForFocus && focusIdx !== null)
+            ? items.find(it => it.idx === focusIdx)
+            : null;
 
         let tipSel = tooltipGroup.selectAll("g.eq-handle-tooltip")
             .data(focusItem ? [focusItem] : []);
@@ -850,6 +867,299 @@ function addExtra() {
         return bestIdx;
     }
 
+    function resetOrRemoveBandAt(bandIdx) {
+        if (bandIdx < 0 || bandIdx >= eqBands) return;
+        clearTimeout(wheelTipTimer);
+        if (dragState && cleanupActiveDrag) cleanupActiveDrag(null, true);
+        activeDragIdx = null;
+        hoveredBandIdx = null;
+
+        saveCurrentScopeDOM();
+        let currentList = readDOMFilters(true);
+        let targetFilter = currentList[bandIdx];
+        if (!targetFilter) return;
+
+        let isBaseline =
+            typeof targetFilter.baselineSlot === "number" &&
+            targetFilter.baselineSlot >= 0 &&
+            targetFilter.baselineSlot < DEFAULT_EQ_FILTERS.length;
+
+        if (isBaseline) {
+            let base = DEFAULT_EQ_FILTERS[targetFilter.baselineSlot];
+            filterEnabledInput[bandIdx].checked = true;
+            filterTypeSelect[bandIdx].value = base.type;
+            filterFreqInput[bandIdx].value = String(base.freq);
+            filterGainInput[bandIdx].value = "0";
+            filterQInput[bandIdx].value = String(base.q);
+            if (selectedTouchBandIdx === bandIdx) {
+                closeTouchPill(true);
+            }
+            applyEQ();
+        } else {
+            currentList.splice(bandIdx, 1);
+            if (selectedTouchBandIdx !== null && selectedTouchBandIdx >= bandIdx) {
+                closeTouchPill(true);
+            }
+            filtersToElem(currentList);
+            applyEQ();
+        }
+        flushAutoSave();
+        if (typeof window.trackFeatureUsed === "function") {
+            window.trackFeatureUsed("eq_handle_used");
+        }
+    }
+
+    function closeTouchPill(skipRedraw) {
+        if (touchScrubState) {
+            touchScrubState = null;
+        }
+        let hadSelection = selectedTouchBandIdx !== null;
+        selectedTouchBandIdx = null;
+        if (touchPillEl) {
+            touchPillEl.classList.add("is-hidden");
+            touchPillEl.querySelectorAll(".eq-touch-scrub").forEach(el => el.classList.remove("is-scrubbing"));
+        }
+        if (hadSelection && !skipRedraw) {
+            drawEQHandles();
+        }
+    }
+
+    function positionTouchPill(focusItem) {
+        if (!touchPillEl || touchPillEl.classList.contains("is-hidden") || touchScrubState) return;
+        let svgAnchor = document.querySelector("div.graph-svg-wrap");
+        let sizerAnchor = document.querySelector("div.graph-sizer");
+        let anchor = svgAnchor || sizerAnchor;
+        if (!anchor) return;
+        let rect = anchor.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+
+        let pillRect = touchPillEl.getBoundingClientRect();
+        let pillW = pillRect.width || 276;
+        let pillH = pillRect.height || 44;
+
+        let centerX = rect.left + rect.width / 2;
+        let left = Math.max(8, Math.min(window.innerWidth - pillW - 8, centerX - pillW / 2));
+
+        // If landscape letterbox margin below the graph is tall enough, dock cleanly inside it (zero graph overlap)
+        let sizerRect = sizerAnchor ? sizerAnchor.getBoundingClientRect() : null;
+        let bottomMarginSpace = (svgAnchor && sizerRect) ? (sizerRect.bottom - rect.bottom) : 0;
+        let top;
+
+        if (bottomMarginSpace >= pillH + 10) {
+            top = rect.bottom + Math.min(12, Math.floor((bottomMarginSpace - pillH) / 2));
+        } else {
+            // Default near bottom inside the graph; flip to top if selected node sits in the lower 38% of the plot
+            let placeTop = false;
+            if (focusItem && typeof H === "number" && H > 0) {
+                let relY = (focusItem.cy - pad.t) / H;
+                if (relY > 0.62) placeTop = true;
+            }
+            top = placeTop
+                ? Math.max(8, rect.top + 8)
+                : Math.min(window.innerHeight - pillH - 8, rect.bottom - pillH - 8);
+        }
+
+        touchPillEl.style.left = Math.round(left) + "px";
+        touchPillEl.style.top = Math.round(top) + "px";
+    }
+
+    function ensureTouchPill() {
+        if (touchPillEl) return touchPillEl;
+
+        let pill = document.createElement("div");
+        pill.id = "eq-touch-pill";
+        pill.className = "eq-touch-pill is-hidden";
+        pill.setAttribute("role", "group");
+        pill.setAttribute("aria-label", "EQ node controls");
+
+        pill.innerHTML =
+            '<span class="eq-touch-badge" data-role="badge">#1 · PK</span>' +
+            '<div class="eq-touch-scrub" data-param="freq" title="Drag up or down to adjust frequency (Shift for fine control)" aria-label="Drag up or down to adjust frequency">' +
+              '<span class="eq-touch-label">FREQ</span>' +
+              '<span class="eq-touch-val" data-val="freq">1000 Hz</span>' +
+            '</div>' +
+            '<div class="eq-touch-scrub" data-param="gain" title="Drag up or down to adjust gain (Shift for fine control)" aria-label="Drag up or down to adjust gain">' +
+              '<span class="eq-touch-label">GAIN</span>' +
+              '<span class="eq-touch-val" data-val="gain">0.0 dB</span>' +
+            '</div>' +
+            '<div class="eq-touch-scrub" data-param="q" title="Drag up or down to adjust Q factor (Shift for fine control)" aria-label="Drag up or down to adjust Q factor">' +
+              '<span class="eq-touch-label">Q</span>' +
+              '<span class="eq-touch-val" data-val="q">1.00</span>' +
+            '</div>' +
+            '<button type="button" class="eq-touch-close" aria-label="Close node controls">&times;</button>';
+
+        pill.addEventListener("pointerdown", (e) => e.stopPropagation());
+        pill.addEventListener("click", (e) => e.stopPropagation());
+
+        let closeBtn = pill.querySelector(".eq-touch-close");
+        if (closeBtn) {
+            closeBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                closeTouchPill(false);
+            });
+        }
+
+        const onScrubMove = (ev) => {
+            if (!touchScrubState || ev.pointerId !== touchScrubState.pointerId) return;
+            if (selectedTouchBandIdx === null || !eqSession.overlayEnabled) {
+                endScrub(ev);
+                return;
+            }
+            ev.preventDefault();
+            let fineScale = ev.shiftKey ? 0.25 : 1.0;
+            let dy = (ev.clientY - touchScrubState.startY) * fineScale;
+            let param = touchScrubState.param;
+
+            if (param === "freq") {
+                let nextFreq = touchScrubState.startVal * Math.pow(2, -dy / 95);
+                applyHandleValues(selectedTouchBandIdx, nextFreq, null, null);
+            } else if (param === "gain") {
+                let nextGain = touchScrubState.startVal + (-dy * 0.08);
+                if (Math.abs(nextGain) < 0.08) nextGain = 0;
+                applyHandleValues(selectedTouchBandIdx, null, nextGain, null);
+            } else if (param === "q") {
+                let nextQ = touchScrubState.startVal * Math.pow(2, -dy / 110);
+                applyHandleValues(selectedTouchBandIdx, null, null, nextQ);
+            }
+            if (typeof window.trackFeatureUsed === "function") {
+                window.trackFeatureUsed("eq_handle_used");
+            }
+        };
+
+        const endScrub = (ev) => {
+            if (!touchScrubState) return;
+            if (ev && ev.pointerId !== undefined && ev.pointerId !== touchScrubState.pointerId) return;
+            let el = touchScrubState.el;
+            let pid = touchScrubState.pointerId;
+            touchScrubState = null;
+            if (el) {
+                el.classList.remove("is-scrubbing");
+                try {
+                    if (el.hasPointerCapture && el.hasPointerCapture(pid)) {
+                        el.releasePointerCapture(pid);
+                    }
+                } catch (_) {}
+            }
+            window.removeEventListener("pointermove", onScrubMove);
+            window.removeEventListener("pointerup", endScrub);
+            window.removeEventListener("pointercancel", endScrub);
+            flushPendingApplyEQ();
+            flushAutoSave();
+            if (selectedTouchBandIdx !== null) {
+                syncTouchPill(getCurrentScopeHandleItems(getEffectiveCenter()));
+            }
+        };
+
+        pill.querySelectorAll(".eq-touch-scrub").forEach((scrubEl) => {
+            scrubEl.addEventListener("pointerdown", (ev) => {
+                if (selectedTouchBandIdx === null || !eqSession.overlayEnabled) return;
+                if (ev.pointerType === "mouse" && ev.button !== 0) return;
+                let f = readDOMFilters(true)[selectedTouchBandIdx];
+                if (!f || f.disabled) return;
+
+                ev.preventDefault();
+                ev.stopPropagation();
+
+                let param = scrubEl.getAttribute("data-param");
+                let startVal = param === "freq"
+                    ? (parseFloat(f.freq) || 1000)
+                    : param === "gain"
+                    ? (parseFloat(f.gain) || 0)
+                    : (parseFloat(f.q) || (f.type === "PK" ? 1.0 : 0.71));
+
+                touchScrubState = {
+                    pointerId: ev.pointerId,
+                    param,
+                    startY: ev.clientY,
+                    startVal,
+                    el: scrubEl
+                };
+                scrubEl.classList.add("is-scrubbing");
+                try {
+                    if (scrubEl.setPointerCapture) scrubEl.setPointerCapture(ev.pointerId);
+                } catch (_) {}
+
+                window.addEventListener("pointermove", onScrubMove, { passive: false });
+                window.addEventListener("pointerup", endScrub);
+                window.addEventListener("pointercancel", endScrub);
+            });
+        });
+
+        document.body.appendChild(pill);
+        touchPillEl = pill;
+
+        document.addEventListener("pointerdown", (ev) => {
+            if (selectedTouchBandIdx === null || !touchPillEl || touchPillEl.classList.contains("is-hidden")) return;
+            if (touchPillEl.contains(ev.target)) return;
+            if (ev.target && ev.target.closest && ev.target.closest("g.eq-band-handle")) return;
+            if (ev.target && ev.target.closest && ev.target.closest("#landscape-eq-dock")) return;
+            if (ev.target && ev.target.closest && ev.target.closest("section.parts-secondary")) return;
+            closeTouchPill(false);
+        });
+
+        document.addEventListener("keydown", (ev) => {
+            if (ev.key === "Escape" && selectedTouchBandIdx !== null) {
+                closeTouchPill(false);
+            }
+        });
+
+        let pillScrollRaf = null;
+        window.addEventListener("scroll", () => {
+            if (selectedTouchBandIdx === null || touchScrubState || !touchPillEl || touchPillEl.classList.contains("is-hidden")) return;
+            if (pillScrollRaf) return;
+            pillScrollRaf = window.requestAnimationFrame(() => {
+                pillScrollRaf = null;
+                if (selectedTouchBandIdx === null || touchScrubState) return;
+                let items = getCurrentScopeHandleItems(getEffectiveCenter());
+                let focusItem = items.find(it => it.idx === selectedTouchBandIdx);
+                if (focusItem) {
+                    positionTouchPill(focusItem);
+                }
+            });
+        }, true);
+
+        return pill;
+    }
+
+    function syncTouchPill(items) {
+        if (selectedTouchBandIdx === null) {
+            if (touchPillEl) touchPillEl.classList.add("is-hidden");
+            return;
+        }
+        if (!eqSession.overlayEnabled || isGraphToolBlockingHandles()) {
+            closeTouchPill(true);
+            return;
+        }
+        let focusItem = items.find(it => it.idx === selectedTouchBandIdx);
+        if (!focusItem) {
+            closeTouchPill(true);
+            return;
+        }
+
+        let pill = ensureTouchPill();
+        let f = focusItem.filter;
+        let badge = pill.querySelector('[data-role="badge"]');
+        let freqVal = pill.querySelector('[data-val="freq"]');
+        let gainVal = pill.querySelector('[data-val="gain"]');
+        let qVal = pill.querySelector('[data-val="q"]');
+
+        if (badge) badge.textContent = `#${focusItem.num} · ${f.type}`;
+        if (freqVal) freqVal.textContent = `${Math.round(f.freq)} Hz`;
+        if (gainVal) gainVal.textContent = `${formatEQGain(f.gain)} dB`;
+        if (qVal) qVal.textContent = Number(f.q).toFixed(2);
+
+        pill.classList.remove("is-hidden");
+        positionTouchPill(focusItem);
+    }
+
+    function selectTouchBand(bandIdx) {
+        if (bandIdx < 0 || bandIdx >= eqBands || !eqSession.overlayEnabled || isGraphToolBlockingHandles()) return;
+        selectedTouchBandIdx = bandIdx;
+        hoveredBandIdx = null;
+        ensureTouchPill();
+        drawEQHandles();
+    }
+
     function bindHandleLayerEvents() {
         if (handleLayerEventsBound || typeof eqHandlesLayer === "undefined" || !eqHandlesLayer || eqHandlesLayer.empty()) return;
         let layerNode = eqHandlesLayer.node();
@@ -861,6 +1171,7 @@ function addExtra() {
             if (ev && ev.pointerId !== undefined && ev.pointerId !== dragState.pointerId) return;
             let endedIdx = dragState.bandIdx;
             let didMove = !!dragState.hasMoved;
+            let pType = dragState.pointerType;
             let pid = dragState.pointerId;
             let hadCapture = !!dragState.hasCapture;
             dragState = null;
@@ -881,16 +1192,33 @@ function addExtra() {
                     let latest = readDOMFilters(true)[endedIdx];
                     if (!latest || Math.abs(latest.gain) < 0.05) {
                         if (hoveredBandIdx === endedIdx) hoveredBandIdx = null;
-                    } else if (ev && typeof ev.clientX === "number" && typeof ev.clientY === "number" && typeof document.elementFromPoint === "function") {
+                    } else if (pType === "mouse" && ev && typeof ev.clientX === "number" && typeof ev.clientY === "number" && typeof document.elementFromPoint === "function") {
                         let under = document.elementFromPoint(ev.clientX, ev.clientY);
                         let overIdx = getBandIdxFromEventTarget(under);
                         hoveredBandIdx = overIdx >= 0 ? overIdx : null;
+                    } else if (pType !== "mouse") {
+                        hoveredBandIdx = null;
                     }
                 }
                 flushPendingApplyEQ();
                 flushAutoSave();
                 if (!skipRedraw) {
                     drawEQHandles();
+                }
+            } else if (!skipRedraw && ev && ev.type === "pointerup") {
+                if (pType !== "mouse") {
+                    let now = Date.now();
+                    if (lastTapState.bandIdx === endedIdx && (now - lastTapState.time) <= 320) {
+                        lastTapState.bandIdx = -1;
+                        lastTapState.time = 0;
+                        resetOrRemoveBandAt(endedIdx);
+                    } else {
+                        lastTapState.bandIdx = endedIdx;
+                        lastTapState.time = now;
+                        selectTouchBand(endedIdx);
+                    }
+                } else {
+                    selectTouchBand(endedIdx);
                 }
             }
         };
@@ -904,10 +1232,19 @@ function addExtra() {
             }
             if (!dragState.hasMoved) {
                 let movePx = Math.hypot(ev.clientX - dragState.startClientX, ev.clientY - dragState.startClientY);
-                if (movePx <= 3) return;
+                let moveThreshold = dragState.pointerType === "mouse" ? 3 : 6;
+                if (movePx <= moveThreshold) return;
                 dragState.hasMoved = true;
                 activeDragIdx = dragState.bandIdx;
-                hoveredBandIdx = dragState.bandIdx;
+                if (dragState.pointerType === "mouse") {
+                    hoveredBandIdx = dragState.bandIdx;
+                    if (selectedTouchBandIdx !== null) {
+                        selectedTouchBandIdx = dragState.bandIdx;
+                    }
+                } else {
+                    selectedTouchBandIdx = dragState.bandIdx;
+                    hoveredBandIdx = null;
+                }
                 try {
                     if (layerNode.setPointerCapture) {
                         layerNode.setPointerCapture(ev.pointerId);
@@ -954,6 +1291,7 @@ function addExtra() {
             let center = getEffectiveCenter();
             dragState = {
                 pointerId: ev.pointerId,
+                pointerType: ev.pointerType || "mouse",
                 bandIdx,
                 startClientX: ev.clientX,
                 startClientY: ev.clientY,
@@ -972,6 +1310,7 @@ function addExtra() {
         });
 
         layerNode.addEventListener("pointerover", (ev) => {
+            if (ev.pointerType && ev.pointerType !== "mouse") return;
             if (dragState || !eqSession.overlayEnabled || isGraphToolBlockingHandles()) return;
             let bandIdx = getBandIdxFromEventTarget(ev.target);
             if (bandIdx < 0 || hoveredBandIdx === bandIdx) return;
@@ -981,6 +1320,7 @@ function addExtra() {
         });
 
         layerNode.addEventListener("pointerout", (ev) => {
+            if (ev.pointerType && ev.pointerType !== "mouse") return;
             if (dragState) return;
             let outIdx = getBandIdxFromEventTarget(ev.target);
             if (outIdx < 0) return;
@@ -1001,35 +1341,7 @@ function addExtra() {
             if (bandIdx < 0 || bandIdx >= eqBands) return;
             ev.stopPropagation();
             ev.preventDefault();
-            clearTimeout(wheelTipTimer);
-            if (dragState) finishActiveDrag(null, true);
-            activeDragIdx = null;
-            hoveredBandIdx = null;
-
-            saveCurrentScopeDOM();
-            let currentList = readDOMFilters(true);
-            let targetFilter = currentList[bandIdx];
-            if (!targetFilter) return;
-
-            if (typeof targetFilter.baselineSlot === "number" &&
-                targetFilter.baselineSlot >= 0 &&
-                targetFilter.baselineSlot < DEFAULT_EQ_FILTERS.length) {
-                let base = DEFAULT_EQ_FILTERS[targetFilter.baselineSlot];
-                filterEnabledInput[bandIdx].checked = true;
-                filterTypeSelect[bandIdx].value = base.type;
-                filterFreqInput[bandIdx].value = String(base.freq);
-                filterGainInput[bandIdx].value = "0";
-                filterQInput[bandIdx].value = String(base.q);
-                applyEQ();
-            } else {
-                currentList.splice(bandIdx, 1);
-                filtersToElem(currentList);
-                applyEQ();
-            }
-            flushAutoSave();
-            if (typeof window.trackFeatureUsed === "function") {
-                window.trackFeatureUsed("eq_handle_used");
-            }
+            resetOrRemoveBandAt(bandIdx);
         });
 
         layerNode.addEventListener("wheel", (ev) => {
@@ -1058,6 +1370,7 @@ function addExtra() {
         bindHandleLayerEvents();
         if (!eqSession.overlayEnabled) {
             if (dragState && cleanupActiveDrag) cleanupActiveDrag(null, true);
+            closeTouchPill(true);
             eqHandlesLayer.selectAll("*").remove();
             syncSidebarHandleHighlight(null);
             return;
@@ -1067,16 +1380,22 @@ function addExtra() {
 
         let center = getEffectiveCenter();
         let items = getCurrentScopeHandleItems(center);
-        let focusIdx = activeDragIdx !== null ? activeDragIdx : hoveredBandIdx;
+        let focusIdx = activeDragIdx !== null ? activeDragIdx : (hoveredBandIdx !== null ? hoveredBandIdx : selectedTouchBandIdx);
         if (focusIdx !== null && !items.some(it => it.idx === focusIdx)) {
             if (activeDragIdx === focusIdx) activeDragIdx = null;
             if (hoveredBandIdx === focusIdx) hoveredBandIdx = null;
+            if (selectedTouchBandIdx === focusIdx) closeTouchPill(true);
             focusIdx = null;
         }
 
         eqHandlesLayer
             .classed("is-bypassed", eqSession.bypassed)
             .classed("is-tool-blocked", isGraphToolBlockingHandles());
+
+        let isCompactTouch = window.innerWidth <= 1000;
+        let hitRadius = isCompactTouch ? 16 : 12;
+        let baseDotR = isCompactTouch ? 6.2 : 5.5;
+        let activeDotR = isCompactTouch ? 7.2 : 6.5;
 
         let handlesSel = handlesGroup.selectAll("g.eq-band-handle")
             .data(items, d => d.idx);
@@ -1089,10 +1408,10 @@ function addExtra() {
 
         enterG.append("circle")
             .attr("class", "eq-handle-hit")
-            .attr("r", 12);
+            .attr("r", hitRadius);
         enterG.append("circle")
             .attr("class", "eq-handle-dot")
-            .attr("r", 5.5);
+            .attr("r", baseDotR);
         enterG.append("text")
             .attr("class", "eq-handle-num")
             .attr("x", 0)
@@ -1104,21 +1423,25 @@ function addExtra() {
             .classed("is-active", d => d.idx === focusIdx)
             .classed("is-dragging", d => d.idx === activeDragIdx);
 
+        merged.select("circle.eq-handle-hit")
+            .attr("r", hitRadius);
+
         merged.select("circle.eq-handle-dot")
-            .attr("r", d => d.idx === focusIdx ? 6.5 : 5.5);
+            .attr("r", d => d.idx === focusIdx ? activeDotR : baseDotR);
 
         merged.select("text.eq-handle-num")
             .text(d => String(d.num));
 
         syncSidebarHandleHighlight(focusIdx);
         drawEQBandPreview(center, items);
+        syncTouchPill(items);
         drawEQHandleTooltip(items);
     }
 
     window.syncEQHandlesInteractivity = function () {
         if (typeof eqHandlesLayer === "undefined" || !eqHandlesLayer || eqHandlesLayer.empty()) return;
         let blocked = isGraphToolBlockingHandles();
-        if (blocked && (hoveredBandIdx !== null || activeDragIdx !== null || dragState)) {
+        if (blocked && (hoveredBandIdx !== null || activeDragIdx !== null || selectedTouchBandIdx !== null || dragState)) {
             if (dragState && cleanupActiveDrag) {
                 cleanupActiveDrag(null, true);
             } else {
@@ -1126,6 +1449,7 @@ function addExtra() {
                 activeDragIdx = null;
             }
             hoveredBandIdx = null;
+            closeTouchPill(true);
             drawEQHandles();
         } else {
             eqHandlesLayer.classed("is-tool-blocked", blocked);
@@ -1138,6 +1462,7 @@ function addExtra() {
     }
 
     window.onGraphDoubleClickEQ = function (pt) {
+        if (window.innerWidth <= 1000) return;
         if (!isEqualizerTabActive() || isGraphToolBlockingHandles() || !pt) return;
         let center = getEffectiveCenter();
         let nextFreq = Math.max(20, Math.min(20000, Math.round(x.invert(Math.max(pad.l, Math.min(pad.l + W, pt[0]))))));
@@ -1444,6 +1769,9 @@ function addExtra() {
                 } else {
                     syncEQOverlayColors();
                 }
+                if (typeof window.syncShareUrl === "function") {
+                    window.syncShareUrl();
+                }
                 return;
             }
             eqSession.editingPresetId = null;
@@ -1564,6 +1892,9 @@ function addExtra() {
         drawEQOverlay(0);
         updateAudioFilters();
         document.dispatchEvent(new CustomEvent("UpdateExtensionFilters", { detail: { filters: elemToFilters(false, false) } }));
+        if (typeof window.syncShareUrl === "function") {
+            window.syncShareUrl();
+        }
     };
 
     window.updateEQPhoneSelect = () => {
@@ -2391,6 +2722,148 @@ function addExtra() {
         if (!hasAnyActiveEQ) {
             resetEditorToDefaults({ clearScratchEQ: false });
         }
+        if (typeof window.syncShareUrl === "function") {
+            window.syncShareUrl();
+        }
+    };
+
+    // Compact Share URL serialization & hydration for Parametric EQ
+    const EQ_TYPE_TO_SHORT = { PK: "P", LSQ: "L", HSQ: "H" };
+    const EQ_SHORT_TO_TYPE = { P: "PK", L: "LSQ", H: "HSQ" };
+    const fmtEqNum = (v) => {
+        let n = parseFloat(v);
+        if (!Number.isFinite(n)) return "0";
+        return String(Number(n.toFixed(2)));
+    };
+    const encodeEqScopeBands = (arr) => {
+        if (!Array.isArray(arr)) return "";
+        return arr
+            .filter(f => f && !f.disabled && f.freq > 0 && Math.abs(f.gain) > 0.001 && f.q > 0)
+            .map(f => (EQ_TYPE_TO_SHORT[f.type] || "P") + fmtEqNum(f.freq) + "_" + fmtEqNum(f.gain) + "_" + fmtEqNum(f.q))
+            .join(",");
+    };
+    const decodeEqScopeBands = (str) => {
+        if (!str) return [];
+        let out = [];
+        str.split(",").forEach(tok => {
+            let m = tok.trim().match(/^([PLH])(\d+(?:\.\d+)?)_(-?\d+(?:\.\d+)?)_(\d+(?:\.\d+)?)$/i);
+            if (!m) return;
+            let type = EQ_SHORT_TO_TYPE[m[1].toUpperCase()] || "PK";
+            let freq = Math.max(20, Math.min(20000, parseFloat(m[2])));
+            let gain = Math.max(-40, Math.min(40, parseFloat(m[3])));
+            let q = Math.max(0.05, Math.min(10, parseFloat(m[4])));
+            if (Number.isFinite(freq) && Number.isFinite(gain) && Number.isFinite(q)) {
+                out.push({ disabled: false, type, freq, q, gain });
+            }
+        });
+        return out;
+    };
+
+    window.getShareableEQParam = function(sharedModelFileNames) {
+        saveCurrentScopeDOM();
+        if (eqSession.bypassed) return "";
+        let lrPart = encodeEqScopeBands(eqSession.scopes.LR);
+        let lPart  = encodeEqScopeBands(eqSession.scopes.L);
+        let rPart  = encodeEqScopeBands(eqSession.scopes.R);
+        let balVal = Math.abs(eqSession.balance || 0) >= 0.05 ? fmtEqNum(eqSession.balance) : "";
+        if (!lrPart && !lPart && !rPart && !balVal) return "";
+
+        let chunks = [];
+        if (lrPart) chunks.push(lrPart);
+        if (lPart)  chunks.push("L:" + lPart);
+        if (rPart)  chunks.push("R:" + rPart);
+        if (balVal) chunks.push("B:" + balVal);
+
+        let prefix = "";
+        let basePhone = resolveEditorBasePhone();
+        if (eqSession.pickedSandbox || (!basePhone && (!eqPhoneSelect || !eqPhoneSelect.value))) {
+            prefix = "@S:";
+        } else if (basePhone && Array.isArray(sharedModelFileNames) && sharedModelFileNames.length > 1) {
+            let idx = sharedModelFileNames.indexOf(basePhone.fileName);
+            if (idx > 0) prefix = "@" + idx + ":";
+        }
+        return prefix + chunks.join("~");
+    };
+
+    window.applySharedEQParam = function(eqStr, sharedModelFileNames) {
+        if (!eqStr || typeof eqStr !== "string") return;
+        let body = eqStr.trim();
+        let targetMode = "index";
+        let targetIdx = 0;
+
+        let prefixMatch = body.match(/^@(S|\d+):(.*)$/i);
+        if (prefixMatch) {
+            if (prefixMatch[1].toUpperCase() === "S") {
+                targetMode = "sandbox";
+            } else {
+                targetIdx = Math.max(0, parseInt(prefixMatch[1], 10) || 0);
+            }
+            body = prefixMatch[2];
+        }
+
+        let parsed = { LR: [], L: [], R: [] };
+        let parsedBal = 0;
+        body.split("~").forEach(chunk => {
+            if (!chunk) return;
+            if (chunk.startsWith("L:")) {
+                parsed.L = decodeEqScopeBands(chunk.slice(2));
+            } else if (chunk.startsWith("R:")) {
+                parsed.R = decodeEqScopeBands(chunk.slice(2));
+            } else if (chunk.startsWith("B:")) {
+                let b = parseFloat(chunk.slice(2));
+                if (Number.isFinite(b)) parsedBal = Math.max(-10, Math.min(10, b));
+            } else {
+                parsed.LR = decodeEqScopeBands(chunk);
+            }
+        });
+
+        let hasFilters = parsed.LR.length > 0 || parsed.L.length > 0 || parsed.R.length > 0;
+        if (!hasFilters && Math.abs(parsedBal) < 0.05) return;
+
+        const hydrateScope = (bands) => {
+            if (!bands.length) return cloneDefaultFilters();
+            return bands.map((f, idx) => Object.assign({}, f, {
+                baselineSlot: idx < DEFAULT_EQ_FILTERS.length ? idx : null
+            }));
+        };
+
+        eqSession.editingPresetId = null;
+        eqSession.scopes.LR = hydrateScope(parsed.LR);
+        eqSession.scopes.L  = hydrateScope(parsed.L);
+        eqSession.scopes.R  = hydrateScope(parsed.R);
+
+        if (parsed.LR.length > 0) eqSession.scope = "LR";
+        else if (parsed.L.length > 0) eqSession.scope = "L";
+        else if (parsed.R.length > 0) eqSession.scope = "R";
+        else eqSession.scope = "LR";
+
+        scopeButtons.forEach(b => b.classList.toggle("selected", b.getAttribute("data-scope") === eqSession.scope));
+
+        if (typeof window.updateEQPhoneSelect === "function") {
+            window.updateEQPhoneSelect();
+        }
+        if (eqPhoneSelect) {
+            if (targetMode === "sandbox") {
+                eqSession.pickedSandbox = true;
+                eqPhoneSelect.value = "";
+            } else {
+                eqSession.pickedSandbox = false;
+                let targetFile = Array.isArray(sharedModelFileNames) ? sharedModelFileNames[targetIdx] : null;
+                let phonesList = (typeof activePhones !== "undefined" && Array.isArray(activePhones)) ? activePhones : [];
+                let matchedPhone = targetFile
+                    ? phonesList.find(p => p && !p.isTarget && !p.isPrefBounds && !p.eqParent && !p.isEQSnapshot && p.fileName === targetFile)
+                    : phonesList.find(p => p && !p.isTarget && !p.isPrefBounds && !p.eqParent && !p.isEQSnapshot);
+                if (matchedPhone) {
+                    let key = (matchedPhone.brand && matchedPhone.brand.name ? matchedPhone.brand.name + " " : "") + matchedPhone.dispName;
+                    eqPhoneSelect.value = key;
+                }
+            }
+        }
+
+        filtersToElem(eqSession.scopes[eqSession.scope]);
+        setBypassState(false, false);
+        applyChannelBalance(parsedBal, false);
+        applyEQ();
     };
 
     loadSavedEQState();
@@ -3080,6 +3553,9 @@ function addExtra() {
 
         if (shouldAutoSave) {
             scheduleAutoSave(false, false);
+            if (typeof window.syncShareUrl === "function") {
+                window.syncShareUrl();
+            }
         }
     }
 
@@ -3652,6 +4128,124 @@ function addExtra() {
             }
         }
     }
+
+    function initLandscapeEQMode() {
+        if (!extraEQEnabled || document.getElementById("landscape-eq-dock")) return;
+
+        let dock = document.createElement("div");
+        dock.id = "landscape-eq-dock";
+        dock.className = "landscape-eq-dock";
+
+        // Top button: quick engage / hide EQ curve & interactive nodes
+        let eqBtn = document.createElement("button");
+        eqBtn.type = "button";
+        eqBtn.id = "landscape-eq-toggle";
+        eqBtn.className = "landscape-eq-btn landscape-eq-toggle";
+        eqBtn.setAttribute("aria-label", "Toggle EQ curve and nodes");
+        eqBtn.setAttribute("aria-pressed", eqSession.overlayEnabled ? "true" : "false");
+        eqBtn.setAttribute("title", "Show / hide EQ curve & nodes");
+        eqBtn.innerHTML =
+            '<svg class="landscape-eq-sliders" viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">' +
+              '<line x1="4" y1="2.5" x2="4" y2="15.5"/>' +
+              '<circle cx="4" cy="6.5" r="1.9" fill="currentColor" stroke="none"/>' +
+              '<line x1="9" y1="2.5" x2="9" y2="15.5"/>' +
+              '<circle cx="9" cy="11.5" r="1.9" fill="currentColor" stroke="none"/>' +
+              '<line x1="14" y1="2.5" x2="14" y2="15.5"/>' +
+              '<circle cx="14" cy="7.5" r="1.9" fill="currentColor" stroke="none"/>' +
+            '</svg>';
+
+        // Bottom button: open / close split-screen EQ sidebar (does not force EQ curve on)
+        let sidebarBtn = document.createElement("button");
+        sidebarBtn.type = "button";
+        sidebarBtn.id = "landscape-eq-sidebar-btn";
+        sidebarBtn.className = "landscape-eq-btn landscape-eq-sidebar-btn";
+        sidebarBtn.setAttribute("aria-label", "Toggle Equalizer sidebar");
+        sidebarBtn.setAttribute("aria-expanded", "false");
+        sidebarBtn.setAttribute("title", "Open / close Equalizer sidebar");
+        sidebarBtn.innerHTML =
+            '<svg class="landscape-eq-chevron" viewBox="0 0 10 14" width="9" height="11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+              '<path d="M2.5 2L7.5 7L2.5 12"/>' +
+            '</svg>';
+
+        dock.appendChild(eqBtn);
+        dock.appendChild(sidebarBtn);
+
+        let landscapeQuery = window.matchMedia("(max-width: 1000px) and (max-height: 500px) and (min-aspect-ratio: 3 / 2)");
+
+        eqBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            eqSession.overlayEnabled = !eqSession.overlayEnabled;
+            eqSession.overlayDismissed = !eqSession.overlayEnabled;
+            eqSession.overlayUserEnabled = eqSession.overlayEnabled;
+            syncEqOverlayButton();
+            redrawEQOverlay();
+            if (typeof window.trackFeatureUsed === "function") {
+                window.trackFeatureUsed("eq_overlay");
+            }
+        });
+
+        function setLandscapeEqOpen(open) {
+            let nextOpen = !!open && landscapeQuery.matches;
+            document.body.classList.toggle("landscape-eq-open", nextOpen);
+            sidebarBtn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
+
+            if (nextOpen) {
+                if (typeof window.showExtraPanel === "function") {
+                    window.showExtraPanel();
+                }
+                let extraPanel = document.querySelector("div.select > div.extra-panel");
+                if (extraPanel) extraPanel.scrollTop = 0;
+            }
+
+            window.requestAnimationFrame(() => {
+                if (selectedTouchBandIdx !== null) {
+                    syncTouchPill(getCurrentScopeHandleItems(getEffectiveCenter()));
+                }
+            });
+            window.setTimeout(() => {
+                if (selectedTouchBandIdx !== null) {
+                    syncTouchPill(getCurrentScopeHandleItems(getEffectiveCenter()));
+                }
+            }, 220);
+        }
+
+        sidebarBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            setLandscapeEqOpen(!document.body.classList.contains("landscape-eq-open"));
+        });
+
+        function handleViewportChange() {
+            if (!landscapeQuery.matches) {
+                if (document.body.classList.contains("landscape-eq-open")) {
+                    document.body.classList.remove("landscape-eq-open");
+                    sidebarBtn.setAttribute("aria-expanded", "false");
+                }
+                if (selectedTouchBandIdx !== null) {
+                    window.requestAnimationFrame(() => {
+                        syncTouchPill(getCurrentScopeHandleItems(getEffectiveCenter()));
+                    });
+                }
+            } else if (selectedTouchBandIdx !== null) {
+                window.requestAnimationFrame(() => {
+                    syncTouchPill(getCurrentScopeHandleItems(getEffectiveCenter()));
+                });
+            }
+        }
+
+        if (landscapeQuery.addEventListener) {
+            landscapeQuery.addEventListener("change", handleViewportChange);
+        } else if (landscapeQuery.addListener) {
+            landscapeQuery.addListener(handleViewportChange);
+        }
+        window.addEventListener("resize", handleViewportChange);
+        window.addEventListener("orientationchange", handleViewportChange);
+
+        document.body.appendChild(dock);
+        landscapeEqDockEl = dock;
+        landscapeEqToggleBtn = eqBtn;
+        syncEqOverlayButton();
+    }
+    initLandscapeEQMode();
 
     let config = { advanced: true, showLogs: true };
     if (typeof extraEQplugins !== "undefined" && Array.isArray(extraEQplugins) && extraEQplugins.length > 0) {
