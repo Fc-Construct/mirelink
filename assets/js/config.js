@@ -133,12 +133,20 @@ const linkSets = [
         label: "Resources & Databases",
         links: [
             {
-                name: "Headphones.com Reviews",
-                url: "https://headphones.com/"
+                name: "The Headphone Show",
+                url: "https://www.youtube.com/@TheHEADPHONEShow"
             },
             {
-                name: "In-Ear Fidelity",
-                url: "https://crinacle.com/"
+                name: "The Audio Files Reviews",
+                url: "https://headphones.com/blogs/reviews"
+            },
+            {
+                name: "Headphones.com Forum",
+                url: "https://forum.headphones.com/"
+            },
+            {
+                name: "Hangout.Audio Graphs",
+                url: "https://graph.hangout.audio/"
             },
             {
                 name: "Squiglink Network",

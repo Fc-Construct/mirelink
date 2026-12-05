@@ -42,6 +42,10 @@
 
         let base = sanitizeFilename(header.title || autoTitle || "Fc-Construct MIRE");
         if (!base) base = "graph";
+        let hasAnnotations = typeof window.hasVisibleAnnotations === "function" && window.hasVisibleAnnotations();
+        if (hasAnnotations && !/\bannotated$/i.test(base)) {
+            base += " Annotated";
+        }
         return base + "." + ext;
     }
 
@@ -88,8 +92,8 @@
         // Remove transient hover highlights on the clone only (strict WYSIWYG, no live mutation)
         clone.querySelectorAll("path.highlight").forEach(p => p.classList.remove("highlight"));
 
-        // Strip interactive-only controls from export clone while preserving user-toggled labels cleanly
-        clone.querySelectorAll("g.dBScaler, g.calc-brush-group, g.inspector, g.inspectLabel, g.eq-handles-layer, path.eq-band-preview").forEach(el => {
+        // Strip interactive-only controls from export clone while preserving user-toggled labels & annotations cleanly
+        clone.querySelectorAll("g.dBScaler, g.calc-brush-group, g.inspector, g.inspectLabel, g.eq-handles-layer, path.eq-band-preview, g.annotate-ui-layer").forEach(el => {
             el.setAttribute("display", "none");
         });
 

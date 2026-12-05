@@ -2187,21 +2187,32 @@ div.footer-eco-socials a.social-link svg {
     }
 }
 
-/** Landscape EQ Top-Left Stacked Dock (EQ Curve Toggle + Sidebar Chevron) **/
+/** Landscape EQ Auto-Collapsing Left Edge Handle (Slim Chevron -> Extends [EQ | >] on Peek/Open) **/
 div.landscape-eq-dock {
     display: none;
     position: fixed;
     top: 8px;
     left: env(safe-area-inset-left, 0px);
     z-index: 30;
-    flex-direction: column;
+    flex-direction: row;
+    align-items: stretch;
+    height: 32px;
     overflow: hidden;
     background-color: var(--background-color-inputs, var(--background-color));
     border: 1px solid var(--background-color-contrast-more);
     border-left: none;
-    border-radius: 0 9px 9px 0;
-    box-shadow: 2px 4px 14px rgba(0, 0, 0, 0.24);
-    transition: left 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    border-radius: 0 8px 8px 0;
+    box-shadow: 2px 3px 12px rgba(0, 0, 0, 0.22);
+    opacity: 0.72;
+    touch-action: pan-y;
+    transition: left 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 180ms ease, box-shadow 180ms ease;
+}
+
+div.landscape-eq-dock.is-peeked,
+div.landscape-eq-dock:hover,
+body.landscape-eq-open div.landscape-eq-dock {
+    opacity: 1;
+    box-shadow: 2px 4px 16px rgba(0, 0, 0, 0.32);
 }
 
 body.landscape-eq-open div.landscape-eq-dock {
@@ -2212,8 +2223,8 @@ div.landscape-eq-dock button.landscape-eq-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
-    height: 30px;
+    height: 32px;
+    width: 18px;
     padding: 0;
     margin: 0;
     background: transparent;
@@ -2222,21 +2233,43 @@ div.landscape-eq-dock button.landscape-eq-btn {
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
-    transition: background-color 140ms ease, color 140ms ease;
+    flex-shrink: 0;
+    transition: width 200ms cubic-bezier(0.16, 1, 0.3, 1), padding 200ms cubic-bezier(0.16, 1, 0.3, 1), background-color 140ms ease, color 140ms ease;
 }
 
-div.landscape-eq-dock button.landscape-eq-toggle {
-    border-bottom: 1px solid var(--background-color-contrast);
+/* Extended unified [EQ icon + >] button on peek */
+div.landscape-eq-dock.is-peeked button.landscape-eq-sidebar-btn {
+    width: 44px;
+    padding: 0 7px 0 8px;
 }
 
-div.landscape-eq-dock button.landscape-eq-toggle.is-active {
-    background-color: var(--accent-color);
-    color: var(--font-color-secondary);
+/* Slim [<] tab attached to sidebar edge when sidebar is open */
+body.landscape-eq-open div.landscape-eq-dock button.landscape-eq-sidebar-btn {
+    width: 22px;
+}
+
+div.landscape-eq-dock span.landscape-eq-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 0;
+    margin-right: 0;
+    opacity: 0;
+    overflow: hidden;
+    flex-shrink: 0;
+    transition: width 200ms cubic-bezier(0.16, 1, 0.3, 1), margin-right 200ms cubic-bezier(0.16, 1, 0.3, 1), opacity 150ms ease;
+}
+
+div.landscape-eq-dock.is-peeked span.landscape-eq-icon {
+    width: 15px;
+    margin-right: 5px;
+    opacity: 1;
 }
 
 div.landscape-eq-dock button.landscape-eq-sidebar-btn .landscape-eq-chevron {
+    flex-shrink: 0;
     transition: transform 180ms cubic-bezier(0.16, 1, 0.3, 1);
-    opacity: 0.85;
+    opacity: 0.88;
 }
 
 body.landscape-eq-open div.landscape-eq-dock button.landscape-eq-sidebar-btn .landscape-eq-chevron {
@@ -2249,13 +2282,14 @@ body.landscape-eq-open div.landscape-eq-dock button.landscape-eq-sidebar-btn .la
         display: flex;
     }
 
-    body.landscape-eq-open div.extra-panel > div.extra-upload {
+    body.landscape-eq-open div.extra-panel > div.extra-upload,
+    body.landscape-eq-open #sidebar-sponsor {
         display: none !important;
     }
 
     body.landscape-eq-open div.extra-panel > div.extra-eq {
         order: 1;
-        margin-bottom: 12px;
+        margin-bottom: 10px;
     }
 
     body.landscape-eq-open div.extra-panel > div.extra-demo {
@@ -2263,7 +2297,17 @@ body.landscape-eq-open div.landscape-eq-dock button.landscape-eq-sidebar-btn .la
         margin-bottom: 0;
     }
 
-    /* Compact single-line landscape Equalizer sidebar */
+    /* Unified compact typography & section rhythm across landscape sidebar */
+    body.landscape-eq-open div.extra-panel h4 {
+        font-size: 12px;
+        line-height: 1.25;
+        margin-bottom: 5px;
+    }
+
+    body.landscape-eq-open div.extra-panel div.extra-eq-section {
+        margin-top: 10px;
+    }
+
     body.landscape-eq-open div.extra-panel div.eq-title-row {
         margin-bottom: 4px;
     }
@@ -2271,6 +2315,13 @@ body.landscape-eq-open div.landscape-eq-dock button.landscape-eq-sidebar-btn .la
     body.landscape-eq-open div.extra-panel div.eq-title-row h4 {
         font-size: 13px;
         line-height: 1.2;
+        margin-bottom: 0;
+    }
+
+    body.landscape-eq-open div.extra-panel div.eq-info-popover {
+        padding: 7px 9px;
+        font-size: 10.5px;
+        line-height: 1.4;
     }
 
     body.landscape-eq-open div.extra-panel > div.extra-eq > div.select-eq-phone {
@@ -2290,6 +2341,7 @@ body.landscape-eq-open div.landscape-eq-dock button.landscape-eq-sidebar-btn .la
     body.landscape-eq-open div.extra-panel #preamp-disp {
         font-size: 10.5px;
         line-height: 1.2;
+        margin-bottom: 0;
     }
 
     body.landscape-eq-open div.extra-panel div.eq-scope-row {
@@ -2307,16 +2359,28 @@ body.landscape-eq-open div.landscape-eq-dock button.landscape-eq-sidebar-btn .la
         min-height: 22px;
     }
 
+    /* Filter table: move Hz / dB units to column headers so 10000 / -12.5 / 0.71 never clip */
     body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters-header {
         gap: 4px;
         margin-bottom: 2px;
-        font-size: 10px;
+        font-size: 9.5px;
+        line-height: 1.2;
     }
 
     body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters-header > span {
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters-header > span:nth-child(2)::after {
+        content: " (Hz)";
+        opacity: 0.72;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters-header > span:nth-child(3)::after {
+        content: " (dB)";
+        opacity: 0.72;
     }
 
     body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters > div.filter {
@@ -2327,7 +2391,7 @@ body.landscape-eq-open div.landscape-eq-dock button.landscape-eq-sidebar-btn .la
 
     body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters-header > span:nth-child(1),
     body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters > div.filter > span:nth-child(1) {
-        flex: 0 0 66px;
+        flex: 0 0 60px;
         width: auto;
         min-width: 0;
         display: inline-flex;
@@ -2338,21 +2402,21 @@ body.landscape-eq-open div.landscape-eq-dock button.landscape-eq-sidebar-btn .la
 
     body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters-header > span:nth-child(2),
     body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters > div.filter > span:nth-child(2) {
-        flex: 1.25 1 0;
+        flex: 1.32 1 0;
         width: auto;
         min-width: 0;
     }
 
     body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters-header > span:nth-child(3),
     body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters > div.filter > span:nth-child(3) {
-        flex: 1.0 1 0;
+        flex: 1.05 1 0;
         width: auto;
         min-width: 0;
     }
 
     body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters-header > span:nth-child(4),
     body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters > div.filter > span:nth-child(4) {
-        flex: 0.78 1 0;
+        flex: 0.9 1 0;
         width: auto;
         min-width: 0;
     }
@@ -2363,6 +2427,13 @@ body.landscape-eq-open div.landscape-eq-dock button.landscape-eq-sidebar-btn .la
         height: 13px;
         margin: 0;
         transform: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters > div.filter > span > input[type='checkbox']::before {
+        margin: 0;
     }
 
     body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters > div.filter > span > select {
@@ -2371,11 +2442,11 @@ body.landscape-eq-open div.landscape-eq-dock button.landscape-eq-sidebar-btn .la
         min-width: 0;
         margin-top: 0;
         height: 22px;
-        padding: 1px 13px 1px 4px;
+        padding: 1px 12px 1px 3px;
         font-size: 10.5px;
         line-height: 1;
-        background-position: right 4px top 50%, 0 0;
-        background-size: 7px auto, 100%;
+        background-position: right 3px top 50%, 0 0;
+        background-size: 6px auto, 100%;
     }
 
     body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters > div.filter > span > input:not([type='checkbox']) {
@@ -2383,33 +2454,255 @@ body.landscape-eq-open div.landscape-eq-dock button.landscape-eq-sidebar-btn .la
         height: 22px;
         padding: 1px 4px;
         font-size: 10.5px;
+        font-variant-numeric: tabular-nums;
         line-height: 1;
     }
 
-    body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters > div.filter > span:has(input[name="freq"]) > input {
-        padding-right: 17px;
+    body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters span:has(input[name="freq"]):after,
+    body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters span:has(input[name="gain"]):after {
+        display: none;
     }
 
-    body.landscape-eq-open div.extra-panel > div.extra-eq > div.filters > div.filter > span:has(input[name="gain"]) > input {
-        padding-right: 16px;
+    /* Deterministic 2-row action grid: [+ -] [Sort] [Bypass] / [Reset] [Save EQ] */
+    body.landscape-eq-open div.extra-panel div.filters-button {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 4px;
+        margin-top: 6px;
     }
 
-    body.landscape-eq-open div.extra-panel span:has(input[name="freq"]):after,
-    body.landscape-eq-open div.extra-panel span:has(input[name="gain"]):after {
+    body.landscape-eq-open div.extra-panel div.filters-button > span.eqopts {
+        min-width: 0;
+        width: auto;
+        grid-column: span 2;
+        display: flex;
+        gap: 3px;
+    }
+
+    body.landscape-eq-open div.extra-panel div.filters-button > span.eqopts:nth-child(4),
+    body.landscape-eq-open div.extra-panel div.filters-button > span.eqopts:nth-child(5) {
+        grid-column: span 3;
+    }
+
+    body.landscape-eq-open div.extra-panel div.filters-button button {
+        width: 100%;
+        padding: 4px 5px;
+        font-size: 10.5px;
+        margin-bottom: 0 !important;
+        white-space: nowrap;
+    }
+
+    body.landscape-eq-open div.extra-panel div.filters-button button.add-filter,
+    body.landscape-eq-open div.extra-panel div.filters-button button.remove-filter {
+        flex: 1 1 0;
+        width: auto;
+        margin-right: 0 !important;
+    }
+
+    /* Saved EQ Presets list */
+    body.landscape-eq-open div.extra-panel div.eq-preset-pill {
+        min-height: 26px;
+        padding: 3px 5px 3px 7px;
+    }
+
+    body.landscape-eq-open div.extra-panel span.eq-pill-label {
+        font-size: 10.5px;
+    }
+
+    /* Graph Overlays: clean 2-row grid (FFT Spectrum full-width / EQ Curve + Peak Hold 50/50) */
+    body.landscape-eq-open div.extra-panel div.overlay-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 4px;
+        margin-top: 0;
+    }
+
+    body.landscape-eq-open div.extra-panel div.overlay-controls > div.fft-split-btn {
+        grid-column: 1 / -1;
+        min-width: 0;
+        width: 100%;
+    }
+
+    body.landscape-eq-open div.extra-panel div.overlay-controls > button,
+    body.landscape-eq-open div.extra-panel div.fft-split-btn > button {
+        padding: 5px 6px;
+        font-size: 10.5px;
+        line-height: 1.2;
+        min-width: 0;
+    }
+
+    body.landscape-eq-open div.extra-panel div.fft-split-btn > button.toggle-fft-drawer {
+        flex: 0 0 24px;
+        padding: 5px 0;
+    }
+
+    body.landscape-eq-open div.extra-panel div.fft-drawer {
+        margin-top: 5px;
+        padding: 5px 6px;
+        gap: 4px;
+    }
+
+    body.landscape-eq-open div.extra-panel div.fft-mode-row {
+        gap: 6px;
+    }
+
+    body.landscape-eq-open div.extra-panel div.fft-mode-row span.fft-mode-label {
+        font-size: 10px;
+        min-width: 34px;
+    }
+
+    body.landscape-eq-open div.extra-panel div.fft-mode-pills > button.fft-mode,
+    body.landscape-eq-open div.extra-panel div.fft-mode-pills > button.fft-speed,
+    body.landscape-eq-open div.extra-panel div.fft-mode-pills > button.fft-style {
+        padding: 3px 4px;
+        font-size: 10px;
+    }
+
+    /* Channel Balance: single-line header + unclipped L/R dB inputs */
+    body.landscape-eq-open div.extra-panel div.extra-balance > div.settings-row:first-child {
+        align-items: center;
+        justify-content: space-between;
+        gap: 4px;
+        font-size: 10.5px;
+    }
+
+    body.landscape-eq-open div.extra-panel div.extra-balance > div.settings-row:first-child > span {
+        width: auto !important;
+        white-space: nowrap;
+    }
+
+    body.landscape-eq-open div.extra-panel div.extra-balance > div.settings-row:first-child > span[name="balance-title"] {
+        flex: 1 1 auto;
+        font-weight: 600;
+        color: var(--font-color-primary);
+    }
+
+    body.landscape-eq-open div.extra-panel div.extra-balance > div.settings-row:nth-child(2) {
+        align-items: center;
+        justify-content: space-between;
+        gap: 6px;
+    }
+
+    body.landscape-eq-open div.extra-panel div.extra-balance > div.settings-row:nth-child(2) > span {
+        flex: 0 0 70px;
+        width: 70px;
+        min-width: 0;
+    }
+
+    body.landscape-eq-open div.extra-panel div.extra-balance > div.settings-row:nth-child(2) > span[name="title"] {
+        flex: 1 1 auto;
+        width: auto;
+    }
+
+    body.landscape-eq-open div.extra-panel div.extra-balance input[type="number"] {
+        height: 22px;
+        padding: 1px 19px 1px 5px;
+        font-size: 10.5px;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+    }
+
+    body.landscape-eq-open div.extra-panel span:has(input[name="vol-left"]):after,
+    body.landscape-eq-open div.extra-panel span:has(input[name="vol-right"]):after,
+    body.landscape-eq-open div.extra-panel span:has(input[name="tone-generator-from"]):after,
+    body.landscape-eq-open div.extra-panel span:has(input[name="tone-generator-to"]):after {
         font-size: 8.5px;
         line-height: 22px;
         padding: 0 4px 0 0;
         top: 0;
     }
 
-    body.landscape-eq-open div.extra-panel div.filters-button {
+    /* Import / Export buttons */
+    body.landscape-eq-open div.extra-panel div.exports {
+        display: flex;
+        flex-direction: column;
         gap: 4px;
-        margin-top: 6px;
     }
 
-    body.landscape-eq-open div.extra-panel div.filters-button button {
-        padding: 4px 7px;
+    body.landscape-eq-open div.extra-panel div.exports > button {
+        padding: 5px 8px;
         font-size: 10.5px;
+        margin-bottom: 0 !important;
+    }
+
+    /* EQ Demo & Tone Generator */
+    body.landscape-eq-open div.extra-panel > div.extra-demo > div.eq-demo-header {
+        gap: 6px;
+        margin: 0 0 5px 0;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-demo > div.eq-demo-header > h4 {
+        font-size: 12px;
+        margin-bottom: 0;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-demo > div.eq-demo-header > select.eq-track {
+        height: 24px;
+        min-width: 0;
+        max-width: 60%;
+        padding: 2px 18px 2px 6px;
+        font-size: 10.5px;
+        background-position: right 6px top 50%, 0 0;
+        background-size: 7px auto, 100%;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-demo > div.eq-demo {
+        gap: 6px;
+        margin: 0 0 5px 0;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-demo > div.eq-demo > #songTime {
+        font-size: 10.5px;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-demo > div.eq-demo > input[name="demo-time"] {
+        min-width: 48px;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-demo .volume-icon svg,
+    body.landscape-eq-open div.extra-panel > div.extra-demo #play-button svg {
+        width: 18px;
+        height: 18px;
+        display: block;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-demo > div.settings-row[name="tone-gen-range"] {
+        flex-wrap: wrap;
+        gap: 4px 6px;
+        margin-top: 2px !important;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-demo > div.settings-row[name="tone-gen-range"] > span[name="title"] {
+        flex: 1 0 100%;
+        width: 100%;
+        font-size: 10.5px;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-demo > div.settings-row[name="tone-gen-range"] > span:not([name="title"]) {
+        flex: 1 1 0;
+        width: auto;
+        min-width: 0;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-demo > div.settings-row[name="tone-gen-range"] input[type="number"] {
+        height: 22px;
+        padding: 1px 19px 1px 5px;
+        font-size: 10.5px;
+        font-variant-numeric: tabular-nums;
+        line-height: 1;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-demo > div.eq-demo[name="tone-gen-slider"] > span[name="current-freq"] {
+        width: auto !important;
+        flex: 0 0 auto;
+        white-space: nowrap;
+        font-size: 10.5px;
+    }
+
+    body.landscape-eq-open div.extra-panel > div.extra-demo > div.eq-demo[name="tone-gen-slider"] > input[name="tone-generator-freq"] {
+        width: auto !important;
+        flex: 1 1 auto;
+        min-width: 60px;
     }
 }
 
@@ -2791,3 +3084,78 @@ span.sponsor-banner-sub {
     line-height: 1.25;
 }
 
+/* ============================================================================
+   Floating Theme Toggle Widget (Top-Right inside Graph, Excluded from Exports)
+   ============================================================================ */
+div.graph-svg-wrap > button#theme.floating-theme-toggle,
+div.graph-sizer > button#theme.floating-theme-toggle {
+    position: absolute;
+    top: 12px;
+    right: 20px;
+    z-index: 12;
+
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    margin: 0;
+    border-radius: 8px;
+    border: 1px solid var(--inspector-border, var(--background-color-contrast-more));
+    background-color: var(--inspector-bg, var(--background-color));
+    color: var(--inspector-text, var(--font-color-primary));
+
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    outline: none;
+    opacity: 0.72;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+}
+
+div.graph-svg-wrap > button#theme.floating-theme-toggle:hover,
+div.graph-svg-wrap > button#theme.floating-theme-toggle:focus-visible,
+div.graph-sizer > button#theme.floating-theme-toggle:hover,
+div.graph-sizer > button#theme.floating-theme-toggle:focus-visible {
+    opacity: 1;
+    border-color: var(--accent-color);
+}
+
+div.graph-svg-wrap > button#theme.floating-theme-toggle:active,
+div.graph-sizer > button#theme.floating-theme-toggle:active {
+    transform: scale(0.94);
+}
+
+div.graph-svg-wrap > button#theme.floating-theme-toggle svg,
+div.graph-sizer > button#theme.floating-theme-toggle svg {
+    width: 16px;
+    height: 16px;
+    display: block;
+    pointer-events: none;
+}
+
+body.theme-contrast div.graph-svg-wrap > button#theme.floating-theme-toggle,
+body.theme-contrast div.graph-sizer > button#theme.floating-theme-toggle {
+    opacity: 0.92;
+    box-shadow: none;
+}
+
+/* Yield pointer events cleanly only while Inspect/Calculate drag tools are active? Keep clickable! */
+@media (max-width: 1000px) {
+    div.graph-svg-wrap > button#theme.floating-theme-toggle,
+    div.graph-sizer > button#theme.floating-theme-toggle {
+        top: 6px;
+        right: 10px;
+        width: 28px;
+        height: 28px;
+        border-radius: 7px;
+    }
+
+    div.graph-svg-wrap > button#theme.floating-theme-toggle svg,
+    div.graph-sizer > button#theme.floating-theme-toggle svg {
+        width: 15px;
+        height: 15px;
+    }
+}

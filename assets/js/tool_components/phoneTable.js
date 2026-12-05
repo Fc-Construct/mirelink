@@ -200,11 +200,6 @@ function updatePhoneTable() {
 
     itemLine.filter(p => !p.isTarget)
         .append("span")
-        .attr("class", "card-chevron")
-        .html("▾");
-
-    itemLine.filter(p => !p.isTarget)
-        .append("span")
         .attr("class", "smoothing-warn")
         .style("margin-left", "6px")
         .style("cursor", "help")
@@ -212,6 +207,18 @@ function updatePhoneTable() {
         .style("display", p => p.nonStandardSmoothing ? "inline-block" : "none")
         .html("⚠️")
         .attr("title", p => "Warning: Measurement smoothing is non-standard (" + (p.nonStandardSmoothing || "Unknown") + "). Standard MIRE measurements use 1/6 octave acoustic smoothing.");
+
+    function toggleMobileCardAccordion(trNode) {
+        if (window.innerWidth > 1000 || !trNode) return;
+        let tr = d3.select(trNode);
+        let wasExpanded = tr.classed("card-expanded");
+        table.selectAll("tr.tr-headphone")
+            .classed("card-expanded", false)
+            .classed("card-collapsed", true);
+        if (!wasExpanded) {
+            tr.classed("card-expanded", true).classed("card-collapsed", false);
+        }
+    }
 
     // Click header to toggle accordion on mobile
     itemLine.filter(p => !p.isTarget).on("click", function() {
@@ -224,14 +231,7 @@ function updatePhoneTable() {
         )) {
             return;
         }
-        let tr = d3.select(this.parentNode);
-        let wasExpanded = tr.classed("card-expanded");
-        table.selectAll("tr.tr-headphone")
-            .classed("card-expanded", false)
-            .classed("card-collapsed", true);
-        if (!wasExpanded) {
-            tr.classed("card-expanded", true).classed("card-collapsed", false);
-        }
+        toggleMobileCardAccordion(this.parentNode);
     });
 
     td().attr("class","curve-color").append("button")
@@ -302,6 +302,15 @@ function updatePhoneTable() {
     --- End disabled MIRE controls --- */
 
     let actionsTd = td().attr("class", "row-actions");
+    actionsTd.filter(p => !p.isTarget)
+        .append("span")
+        .attr("class", "card-chevron")
+        .attr("title", "Toggle channels & offset")
+        .html("▾")
+        .on("click", function() {
+            if (d3.event) d3.event.stopPropagation();
+            toggleMobileCardAccordion(this.closest("tr"));
+        });
     actionsTd.append("span").attr("class", p => "button hideIcon" + (p && p.hide ? "" : " selected"))
         .attr("title", "Hide graph")
         .html("<svg viewBox='-2.5 0 19 12'><use xlink:href='#hide-icon'></use></svg>")

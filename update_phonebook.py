@@ -19,6 +19,7 @@ Treats data/phone_book.json as the curated source of truth:
 import os
 import re
 import json
+import math
 import shutil
 import hashlib
 from difflib import SequenceMatcher
@@ -30,7 +31,9 @@ PUBLIC_DATA_DIR = os.path.join(BASE_DIR, "public", "data")
 OUTPUT_FILE = os.path.join(DATA_DIR, "phone_book.json")
 PUBLIC_OUTPUT_FILE = os.path.join(PUBLIC_DATA_DIR, "phone_book.json")
 INVENTORY_FILE = os.path.join(DATA_DIR, "file_inventory.json")
+FR_INDEX_FILE = os.path.join(DATA_DIR, "fr_index.json")
 HASH_FILE = os.path.join(BASE_DIR, ".phonebook_hashes.json")
+FR_INDEX_SCHEMA_VERSION = 1
 
 # Known multi-word headphone brands for clean categorization of new discoveries
 MULTIWORD_BRANDS = [
@@ -706,10 +709,11 @@ def update_phonebook():
                         })
                     print(f"  -> Added new model '{model_name}' under brand '{brand_entry['name']}' ({len(sorted_p)} variant(s))")
 
-    # 8. Persist updated phonebook, hashes, inventory, and mirror to /public/data/
+    # 8. Persist updated phonebook, hashes, inventory, FR similarity index, and mirror to /public/data/
     pb_changed = write_json_if_changed(OUTPUT_FILE, phonebook)
     write_json_if_changed(HASH_FILE, dict(sorted(curr_hashes.items())))
     generate_file_inventory()
+    generate_fr_index(phonebook, discovered_files, curr_hashes)
     sync_data_to_public()
     write_json_if_changed(PUBLIC_OUTPUT_FILE, phonebook)
 
@@ -717,6 +721,191 @@ def update_phonebook():
         print(f"Successfully updated {OUTPUT_FILE}")
     else:
         print("Phonebook is up to date.")
+
+
+def build_similarity_freq_grid():
+    """
+    Canonical 1/6-octave log-spaced frequency grid (20 Hz to 16 kHz, 59 points)
+    shared with assets/js/tool_components/findSimilar.js.
+    """
+    freqs = []
+    k = 0
+    while True:
+        f = 20.0 * (2.0 ** (k / 6.0))
+        if f > 15500.0:
+            break
+        freqs.append(round(f, 2))
+        k += 1
+    freqs.append(16000.0)
+    return freqs
+
+
+def parse_fr_txt_file(filepath):
+    """
+    Parses a REW / AudioTool measurement .txt file into sorted [(freq, db), ...].
+    """
+    pts = []
+    try:
+        with open(filepath, "r", encoding="utf-8", errors="ignore") as f:
+            for line in f:
+                s = line.strip()
+                if not s or s.startswith("*"):
+                    continue
+                parts = re.split(r"[\s,]+", s)
+                if len(parts) < 2:
+                    continue
+                try:
+                    freq = float(parts[0])
+                    db = float(parts[1])
+                except ValueError:
+                    continue
+                if math.isfinite(freq) and math.isfinite(db) and freq > 0:
+                    pts.append((freq, db))
+    except OSError:
+        return []
+    pts.sort(key=lambda t: t[0])
+    return pts
+
+
+def resample_fr_log(pts, grid_freqs):
+    """
+    Interpolates [(freq, db), ...] onto grid_freqs linearly in log-frequency space.
+    """
+    if not pts:
+        return None
+    n = len(pts)
+    log_pts = [(math.log(p[0]), p[1]) for p in pts]
+    out = []
+    idx = 0
+    for gf in grid_freqs:
+        lgf = math.log(gf)
+        while idx < n - 1 and log_pts[idx + 1][0] < lgf:
+            idx += 1
+        if lgf <= log_pts[0][0]:
+            out.append(log_pts[0][1])
+        elif lgf >= log_pts[-1][0]:
+            out.append(log_pts[-1][1])
+        else:
+            x0, y0 = log_pts[idx]
+            x1, y1 = log_pts[idx + 1]
+            if x1 == x0:
+                out.append(y0)
+            else:
+                t = (lgf - x0) / (x1 - x0)
+                out.append(y0 + t * (y1 - y0))
+    return out
+
+
+def compute_base_model_fingerprint(entries, grid_freqs):
+    """
+    Computes balanced L+R arithmetic average fingerprint on grid_freqs,
+    mean-centered across the 200 Hz - 4000 Hz alignment anchor band.
+    """
+    left_curves = []
+    right_curves = []
+    for entry in entries:
+        channel, _seating, fpath = entry
+        pts = parse_fr_txt_file(fpath)
+        resampled = resample_fr_log(pts, grid_freqs)
+        if not resampled:
+            continue
+        ch_upper = str(channel).upper() if channel else ""
+        if ch_upper == "L":
+            left_curves.append(resampled)
+        elif ch_upper == "R":
+            right_curves.append(resampled)
+
+    if not left_curves and not right_curves:
+        return None
+
+    m = len(grid_freqs)
+    if left_curves:
+        l_avg = [sum(c[i] for c in left_curves) / len(left_curves) for i in range(m)]
+    else:
+        l_avg = None
+
+    if right_curves:
+        r_avg = [sum(c[i] for c in right_curves) / len(right_curves) for i in range(m)]
+    else:
+        r_avg = None
+
+    if l_avg and r_avg:
+        avg = [(l_avg[i] + r_avg[i]) * 0.5 for i in range(m)]
+    else:
+        avg = l_avg if l_avg else r_avg
+
+    anchor_vals = [avg[i] for i, f in enumerate(grid_freqs) if 200.0 <= f <= 4000.0]
+    anchor_mean = (sum(anchor_vals) / len(anchor_vals)) if anchor_vals else 0.0
+    return [round(v - anchor_mean, 2) for v in avg]
+
+
+def generate_fr_index(phonebook, discovered_files, curr_hashes):
+    """
+    Writes data/fr_index.json containing one precomputed L+R average fingerprint
+    per canonical base model (ignoring variants). Uses content hashes to skip
+    re-parsing unchanged measurement files so dev/build stays instant.
+    """
+    grid_freqs = build_similarity_freq_grid()
+
+    prev_by_file = {}
+    if os.path.exists(FR_INDEX_FILE):
+        try:
+            with open(FR_INDEX_FILE, "r", encoding="utf-8") as f:
+                prev_data = json.load(f)
+            if (
+                isinstance(prev_data, dict)
+                and prev_data.get("version") == FR_INDEX_SCHEMA_VERSION
+                and prev_data.get("freqs") == grid_freqs
+                and isinstance(prev_data.get("models"), list)
+            ):
+                for item in prev_data["models"]:
+                    if isinstance(item, dict) and item.get("file") and item.get("hash") and item.get("db"):
+                        prev_by_file[item["file"]] = item
+        except Exception:
+            prev_by_file = {}
+
+    models = []
+    for brand_entry in phonebook:
+        brand_name = brand_entry.get("name", "")
+        for phone in brand_entry.get("phones", []):
+            model_name = phone.get("name", "")
+            f_field = phone.get("file")
+            if isinstance(f_field, list) and f_field:
+                base_file = f_field[0]
+            elif isinstance(f_field, str) and f_field:
+                base_file = f_field
+            else:
+                continue
+
+            prefix_hash = curr_hashes.get(base_file, "")
+            cached = prev_by_file.get(base_file)
+            if cached and prefix_hash and cached.get("hash") == prefix_hash and len(cached.get("db", [])) == len(grid_freqs):
+                db_vec = cached["db"]
+            else:
+                entries = discovered_files.get(base_file, [])
+                if not entries:
+                    continue
+                db_vec = compute_base_model_fingerprint(entries, grid_freqs)
+                if not db_vec:
+                    continue
+
+            models.append({
+                "brand": brand_name,
+                "name": model_name,
+                "file": base_file,
+                "hash": prefix_hash,
+                "db": db_vec
+            })
+
+    payload = {
+        "version": FR_INDEX_SCHEMA_VERSION,
+        "freqs": grid_freqs,
+        "models": models
+    }
+
+    if write_json_if_changed(FR_INDEX_FILE, payload):
+        print(f"Generated FR similarity index with {len(models)} base models in {FR_INDEX_FILE}")
+    return payload
 
 
 def generate_file_inventory():

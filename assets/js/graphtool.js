@@ -91,10 +91,10 @@ doc.html(`
         -->
 
         <div class="miscTools">
+          <button id="label"><span>▭</span> label</button>
           <button id="inspector"><span>╞</span> inspect</button>
           <button id="calcBtn"><span>∫</span> calculate</button>
-          <button id="spreadBtn" title="Show min–max seating spread envelope for multi-seating averages"><span>▤</span> spread</button>
-          <button id="label"><span>▭</span> label</button>
+          <button id="spreadBtn" title="Show min–max seating spread (S)"><span>▤</span> spread</button>
           <button id="download"><span><u>⇩</u></span> save</button>
         </div>
 
@@ -162,7 +162,6 @@ doc.html(`
     <section class="parts-secondary">
       <div class="controls">
         <div class="drawer-handle" id="drawer-toggle" role="button" aria-label="Toggle model drawer">
-          <span class="drawer-handle-bar"></span>
           <span class="drawer-handle-text">
             <span class="drawer-state-open">▼ Minimize</span>
             <span class="drawer-state-closed">▲ Browse Models</span>
@@ -203,8 +202,8 @@ doc.html(`
                 <h4 style="margin:0">Uploading</h4>
                 <button type="button" class="eq-info-btn" id="upload-info-toggle" aria-expanded="false" aria-controls="upload-info-popover" aria-label="About uploaded data and local processing">ⓘ</button>
                 <div class="eq-info-popover hidden" id="upload-info-popover" role="tooltip">
-                  <p><strong>Local Processing Only:</strong> Uploaded FR files, targets, and songs are processed directly in your browser—nothing is sent over the network.</p>
-                  <p><strong>Non-Persistent Session:</strong> Uploaded FR curves, targets, and single-track demo audio are kept in memory only and reset on refresh.</p>
+                  <p><strong>Local only:</strong> Files are loaded directly from your browser, not actually uploaded to a server.</p>
+                  <p><strong>Session only:</strong> Uploaded curves, targets, and songs clear when you refresh the page.</p>
                 </div>
               </div>
               <div class="extra-upload-buttons">
@@ -255,9 +254,9 @@ doc.html(`
                 <h4 style="margin:0">Parametric Equalizer</h4>
                 <button type="button" class="eq-info-btn" id="eq-info-toggle" aria-expanded="false" aria-controls="eq-info-popover" aria-label="About loudness matching and clipping protection">ⓘ</button>
                 <div class="eq-info-popover hidden" id="eq-info-popover" role="tooltip">
-                  <p><strong>Loudness-Matched A/B (Auto-Gain):</strong> Uses ITU-R BS.1770-4 K-weighting so <em>Bypass</em> matches perceived loudness rather than letting boosts sound better just for being louder.</p>
-                  <p><strong>Transparent Clipping Protection:</strong> Only when a boost exceeds your volume headroom, both raw and EQ'd paths attenuate smoothly together—keeping A/B locked with zero limiting or volume jumping.</p>
-                  <p><strong>Click-Free Switching &amp; Export:</strong> Parallel dry/wet crossfading prevents pops on Bypass. <em>Pre-amp</em> preserves worst-case peak headroom for Equalizer APO / hardware export.</p>
+                  <p><strong>Nodes:</strong> Double-click the graph to drop a node and start EQing. Drag for frequency and gain (hold Shift for fine control), scroll to change Q, or double-click a node to reset or remove it.</p>
+                  <p><strong>Auto-Gain Bypass (B):</strong> A/B test with automatic volume matching (approximate) so boosts don't skew comparisons, with clipping protection built in.</p>
+                  <p><strong>Scope &amp; Export:</strong> Use L+R, Left, or Right for per-channel trims. Use the Pre-amp value when exporting to Equalizer APO or hardware.</p>
                 </div>
               </div>
               <div class="select-eq-phone">
@@ -336,12 +335,12 @@ doc.html(`
               <div class="extra-eq-section extra-overlays">
                 <h4 style="margin: 0 0 6px 0">Graph Overlays</h4>
                 <div class="overlay-controls">
-                  <button type="button" class="toggle-eq-overlay" title="Plot pure EQ transfer curve centered on the graph reference">EQ Curve</button>
+                  <button type="button" class="toggle-eq-overlay" title="Show EQ curve on graph">EQ Curve</button>
                   <div class="fft-split-btn">
-                    <button type="button" class="toggle-fft selected" title="Show real-time FFT spectrum behind the main graph during playback">FFT Spectrum</button>
+                    <button type="button" class="toggle-fft selected" title="Live FFT spectrum behind graph">FFT Spectrum</button>
                     <button type="button" class="toggle-fft-drawer" aria-expanded="false" title="Configure FFT style, signal tap, and speed"><span class="fft-chevron">▾</span></button>
                   </div>
-                  <button type="button" class="toggle-fft-peak" title="Hold peak envelope for 1 second above the FFT spectrum">Peak Hold</button>
+                  <button type="button" class="toggle-fft-peak" title="1s FFT peak hold">Peak Hold</button>
                 </div>
                 <div class="fft-drawer hidden" aria-hidden="true">
                   <div class="fft-mode-row" role="group" aria-label="FFT Display Style">
@@ -4547,105 +4546,280 @@ function scrollToActive() {
     catch {}
 }
 
-// Set focused panel
+// Set focused panel (freely draggable mobile bottom sheet: primary=minimized, secondary=open at docked or any custom height)
 function setFocusedPanel() {
     let panelsContainer = document.querySelector("main.main"),
         primaryPanel = document.querySelector(".parts-primary"),
         secondaryPanel = document.querySelector(".parts-secondary"),
-        phonesList = document.querySelector("div#phones"),
+        controlsEl = secondaryPanel ? secondaryPanel.querySelector("div.controls") : null,
         mobileHelper = document.querySelector("tr.mobile-helper");
-    
+
+    let customOffset = null;
+
     if (panelsContainer) {
-        panelsContainer.setAttribute("data-focused-panel","secondary");
+        panelsContainer.setAttribute("data-focused-panel", "secondary");
     }
-    
+
+    function isMobileSheetActive() {
+        return window.innerWidth <= 1000 && !document.body.classList.contains("landscape-eq-open");
+    }
+
+    function getSheetDetents() {
+        let mainH = panelsContainer ? panelsContainer.clientHeight : window.innerHeight;
+        let graphBox = document.querySelector("div.graphBox");
+        let graphH = graphBox ? Math.round(graphBox.getBoundingClientRect().height) : 0;
+        let varTop = panelsContainer ? parseFloat(getComputedStyle(panelsContainer).getPropertyValue("--graph-total-top")) : NaN;
+        let yHalf = (Number.isFinite(varTop) && varTop > 40) ? varTop : (graphH > 40 ? graphH : Math.round(mainH * 0.42));
+        let varPeek = panelsContainer ? parseFloat(getComputedStyle(panelsContainer).getPropertyValue("--drawer-peek")) : NaN;
+        let peekH = (Number.isFinite(varPeek) && varPeek > 14) ? varPeek : 26;
+        let yMin = Math.max(yHalf + 60, mainH - peekH);
+        return { yExpanded: 0, yHalf: Math.min(yHalf, yMin - 40), yMin: yMin };
+    }
+
+    function clearCustomSheetPosition() {
+        customOffset = null;
+        if (secondaryPanel) {
+            secondaryPanel.style.transform = "";
+            secondaryPanel.classList.remove("is-drawer-full");
+        }
+        if (controlsEl) {
+            controlsEl.style.paddingBottom = "";
+        }
+    }
+
+    function applyCustomSheetPosition(offsetPx) {
+        let y = Math.max(0, Math.round(offsetPx));
+        customOffset = y;
+        if (secondaryPanel) {
+            secondaryPanel.style.transform = "translateY(" + y + "px)";
+            secondaryPanel.classList.toggle("is-drawer-full", y <= 2);
+        }
+        if (controlsEl) {
+            controlsEl.style.paddingBottom = y + "px";
+        }
+        if (panelsContainer && panelsContainer.getAttribute("data-focused-panel") !== "secondary") {
+            panelsContainer.setAttribute("data-focused-panel", "secondary");
+        }
+    }
+
+    function setPanelState(nextState) {
+        clearCustomSheetPosition();
+        if (panelsContainer) {
+            panelsContainer.setAttribute("data-focused-panel", nextState);
+        }
+    }
+
+    if (panelsContainer && typeof MutationObserver !== "undefined") {
+        let stateObserver = new MutationObserver(function () {
+            if (panelsContainer.getAttribute("data-focused-panel") === "primary" && customOffset !== null) {
+                clearCustomSheetPosition();
+            }
+        });
+        stateObserver.observe(panelsContainer, { attributes: true, attributeFilter: ["data-focused-panel"] });
+    }
+
     if (mobileHelper && panelsContainer) {
-        mobileHelper.addEventListener("click", function() {
-            panelsContainer.setAttribute("data-focused-panel","secondary");
+        mobileHelper.addEventListener("click", function () {
+            setPanelState("secondary");
         });
     }
 
+    let suppressNextClick = false;
     let drawerToggle = document.querySelector("#drawer-toggle");
     if (drawerToggle && panelsContainer) {
-        drawerToggle.addEventListener("click", function(e) {
+        drawerToggle.addEventListener("click", function (e) {
             e.stopPropagation();
+            if (suppressNextClick) {
+                suppressNextClick = false;
+                return;
+            }
             let current = panelsContainer.getAttribute("data-focused-panel");
-            panelsContainer.setAttribute("data-focused-panel", current === "primary" ? "secondary" : "primary");
+            if (current === "primary") {
+                setPanelState("secondary");
+            } else {
+                setPanelState("primary");
+            }
         });
     }
 
     if (secondaryPanel && panelsContainer) {
-        secondaryPanel.addEventListener("click", function(e) {
-            // When collapsed, tapping anywhere on the visible drawer peek expands it
+        secondaryPanel.addEventListener("click", function () {
+            if (suppressNextClick) {
+                suppressNextClick = false;
+                return;
+            }
+            // When collapsed, tapping anywhere on the visible drawer peek opens it below the graph
             if (panelsContainer.getAttribute("data-focused-panel") === "primary") {
-                panelsContainer.setAttribute("data-focused-panel","secondary");
+                setPanelState("secondary");
             }
         });
     }
 
     if (primaryPanel && panelsContainer) {
-        primaryPanel.addEventListener("click", function(e) {
-            // Tap-to-dismiss: when drawer is open, tapping anywhere outside on the upper panel dismisses it
-            if (panelsContainer.getAttribute("data-focused-panel") === "secondary" && window.innerWidth <= 1000) {
-                panelsContainer.setAttribute("data-focused-panel", "primary");
+        primaryPanel.addEventListener("click", function () {
+            // Tap-to-dismiss: when drawer is open, tapping on the visible upper panel minimizes it
+            if (panelsContainer.getAttribute("data-focused-panel") === "secondary" && isMobileSheetActive()) {
+                setPanelState("primary");
             }
         });
     }
-    
-    // Vertical swipe targets on drawer handle and tabs (excludes input.search to avoid keyboard typing conflicts)
+
+    // Smooth 1:1 free vertical drag on drawer handle and tabs (stop at any height)
     let verticalSwipeTargets = document.querySelectorAll("div.drawer-handle, div.selector-tabs");
-    
-    verticalSwipeTargets.forEach(function(target) {
-        let touchStart = 0,
-            touchDelta = 0,
-            focusedPanel = "";
 
-        target.addEventListener("touchstart", function(e) {
-            let panels = document.querySelector("main.main");
-            focusedPanel = panels ? panels.getAttribute("data-focused-panel") : "secondary";
-            touchStart = e.targetTouches[0].screenY;
-            touchDelta = 0;
+    verticalSwipeTargets.forEach(function (target) {
+        let dragging = false,
+            moved = false,
+            startY = 0,
+            startOffset = 0,
+            currentOffset = 0,
+            lastY = 0,
+            lastTime = 0,
+            velocity = 0,
+            startState = "secondary",
+            detents = null;
+
+        function onStart(clientY) {
+            if (!isMobileSheetActive() || !panelsContainer || !secondaryPanel) return;
+            detents = getSheetDetents();
+            startState = panelsContainer.getAttribute("data-focused-panel") || "secondary";
+            startOffset = (startState === "secondary" && customOffset !== null)
+                ? customOffset
+                : (startState === "primary" ? detents.yMin : detents.yHalf);
+            currentOffset = startOffset;
+            startY = clientY;
+            lastY = clientY;
+            lastTime = performance.now();
+            velocity = 0;
+            dragging = true;
+            moved = false;
+        }
+
+        function onMove(clientY, evt) {
+            if (!dragging || !secondaryPanel || !detents) return;
+            let dy = clientY - startY;
+            if (!moved && Math.abs(dy) < 5) return;
+            if (!moved) {
+                moved = true;
+                secondaryPanel.classList.add("is-dragging-drawer");
+                // Reveal tabs & list immediately when pulling upward out of minimized state
+                if (startState === "primary" && panelsContainer) {
+                    panelsContainer.setAttribute("data-focused-panel", "secondary");
+                }
+            }
+            if (evt && evt.cancelable) evt.preventDefault();
+
+            let now = performance.now();
+            let dt = now - lastTime;
+            if (dt > 0) {
+                velocity = (clientY - lastY) / dt; // px/ms (+ down, - up)
+            }
+            lastY = clientY;
+            lastTime = now;
+
+            currentOffset = Math.max(detents.yExpanded, Math.min(detents.yMin, startOffset + dy));
+            secondaryPanel.style.transform = "translateY(" + currentOffset + "px)";
+            secondaryPanel.classList.toggle("is-drawer-full", currentOffset <= 2);
+
+            if (controlsEl) {
+                controlsEl.style.paddingBottom = Math.max(0, Math.round(currentOffset)) + "px";
+            }
+        }
+
+        function onEnd() {
+            if (!dragging) return;
+            dragging = false;
+
+            if (!moved || !panelsContainer || !secondaryPanel || !detents) {
+                detents = null;
+                return;
+            }
+
+            suppressNextClick = true;
+            window.setTimeout(function () { suppressNextClick = false; }, 120);
+
+            secondaryPanel.classList.remove("is-dragging-drawer");
+
+            let minimizeThreshold = detents.yMin - 36;
+            if (currentOffset >= minimizeThreshold || (velocity > 0.75 && currentOffset > detents.yHalf + 20)) {
+                // Close cleanly when dragged to the bottom edge or flicked down sharply
+                setPanelState("primary");
+            } else if (startState === "primary" && velocity < -0.65 && currentOffset > detents.yHalf) {
+                // Sharp upward flick from collapsed opens to default below-graph height
+                setPanelState("secondary");
+            } else if (currentOffset <= 10) {
+                // Flush at top edge
+                applyCustomSheetPosition(0);
+            } else if (Math.abs(currentOffset - detents.yHalf) <= 10) {
+                // Gently seat on default below-graph line when dropped right on it
+                setPanelState("secondary");
+            } else {
+                // Keep exact dragged height freely
+                applyCustomSheetPosition(currentOffset);
+            }
+
+            detents = null;
+        }
+
+        // Touch drag
+        target.addEventListener("touchstart", function (e) {
+            if (!e.targetTouches || !e.targetTouches.length) return;
+            onStart(e.targetTouches[0].clientY);
         }, { passive: true });
 
-        target.addEventListener("touchmove", function(e) {
-            if (!touchStart) return;
-            let touchNow = e.targetTouches[0].screenY;
-            touchDelta = touchNow - touchStart;
+        target.addEventListener("touchmove", function (e) {
+            if (!dragging || !e.targetTouches || !e.targetTouches.length) return;
+            onMove(e.targetTouches[0].clientY, e);
+        }, { passive: false });
 
-            if ( focusedPanel === "secondary" && touchDelta > 0 && touchDelta < 200 && secondaryPanel) {
-                secondaryPanel.setAttribute("style", "top: " + touchDelta + "px;");
-            } else if ( focusedPanel === "primary" && touchDelta < 0 && touchDelta > -200 && secondaryPanel) {
-                secondaryPanel.setAttribute("style", "top: " + touchDelta + "px;");
+        target.addEventListener("touchend", onEnd);
+        target.addEventListener("touchcancel", onEnd);
+
+        // Mouse drag support on drawer handle (for narrow desktop / responsive testing)
+        if (target.classList.contains("drawer-handle")) {
+            target.addEventListener("mousedown", function (e) {
+                if (e.button !== 0 || !isMobileSheetActive()) return;
+                onStart(e.clientY);
+                let moveHandler = function (ev) { onMove(ev.clientY, ev); };
+                let upHandler = function () {
+                    window.removeEventListener("mousemove", moveHandler);
+                    window.removeEventListener("mouseup", upHandler);
+                    onEnd();
+                };
+                window.addEventListener("mousemove", moveHandler);
+                window.addEventListener("mouseup", upHandler);
+            });
+        }
+
+        target.addEventListener("wheel", function (e) {
+            if (!isMobileSheetActive() || !panelsContainer) return;
+            let d = getSheetDetents();
+            let curState = panelsContainer.getAttribute("data-focused-panel") || "secondary";
+            let curY = (curState === "secondary" && customOffset !== null)
+                ? customOffset
+                : (curState === "primary" ? d.yMin : d.yHalf);
+            let nextY = Math.max(d.yExpanded, Math.min(d.yMin, curY - e.deltaY * 0.5));
+            if (nextY >= d.yMin - 24) {
+                setPanelState("primary");
+            } else {
+                applyCustomSheetPosition(nextY);
             }
         }, { passive: true });
+    });
 
-        target.addEventListener("touchend", function(e) {
-            if ( touchDelta > 49 && panelsContainer ) {
-                panelsContainer.setAttribute("data-focused-panel","primary");
+    // Clear or re-clamp custom drag height on viewport resize / orientation change
+    window.addEventListener("resize", function () {
+        if (!isMobileSheetActive()) {
+            clearCustomSheetPosition();
+            if (window.innerWidth > 1000 && panelsContainer && panelsContainer.getAttribute("data-focused-panel") === "primary") {
+                panelsContainer.setAttribute("data-focused-panel", "secondary");
             }
-
-            if ( touchDelta < -50 && panelsContainer ) {
-                panelsContainer.setAttribute("data-focused-panel","secondary");
-            }
-
-            if (secondaryPanel) {
-                secondaryPanel.setAttribute("style", "");
-            }
-            touchStart = 0;
-            touchDelta = 0;
-        });
-    
-        target.addEventListener("wheel", function(e) {
-            let wheelDelta = e.deltaY;
-
-            if (wheelDelta < -5) {
-                panelsContainer.setAttribute("data-focused-panel","primary");
-            }
-
-            if (wheelDelta > 5) {
-                panelsContainer.setAttribute("data-focused-panel","secondary");
-            }
-        });
+            return;
+        }
+        if (customOffset !== null) {
+            let d = getSheetDetents();
+            applyCustomSheetPosition(Math.min(customOffset, d.yMin - 36));
+        }
     });
 }
 setFocusedPanel();

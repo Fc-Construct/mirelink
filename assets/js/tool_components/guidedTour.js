@@ -20,8 +20,8 @@
     toolbarButtonLabel: "Guide",
 
     welcomePrompt: {
-      title: "New to MIRE Squiglink?",
-      body: "Take a quick 6-step overview of the comparison tools, seating controls, and Parametric EQ.",
+      title: "New here?",
+      body: "Take a quick walkthrough of how to use the key features of MIRElink!",
       startLabel: "Quick Guide",
       shortcutsLabel: "Shortcuts"
     },
@@ -34,15 +34,15 @@
         items: [
           {
             label: "Nodes",
-            text: "Double-click the graph to start EQ or add nodes; drag for frequency & gain (Shift for fine control), scroll wheel for Q, or double-click a node to reset/remove it."
+            text: "Double-click the graph to drop a node and start EQing. Drag for frequency and gain (hold Shift for fine control), scroll to change Q, or double-click a node to reset or remove it."
           },
           {
             label: "Auto-Gain Bypass (B)",
-            text: "Matches perceived loudness when toggling Bypass so boosts don't skew comparisons, with built-in clipping protection."
+            text: "A/B test with automatic volume matching (approximate) so boosts don't skew comparisons, with clipping protection built in."
           },
           {
             label: "Scope & Export",
-            text: "Switch L+R, Left, and Right for per-channel trims; apply the Pre-amp value when exporting to Equalizer APO or hardware."
+            text: "Use L+R, Left, or Right for per-channel trims. Use the Pre-amp value when exporting to Equalizer APO or hardware."
           }
         ]
       },
@@ -52,11 +52,11 @@
         items: [
           {
             label: "Local only",
-            text: "Uploaded FR files, targets, and songs stay strictly in your browser—nothing is sent to a server."
+            text: "Files are loaded directly from your browser, not actually uploaded to a server."
           },
           {
             label: "Session only",
-            text: "Uploads stay in memory for your current session and clear on refresh."
+            text: "Uploaded curves, targets, and songs clear when you refresh the page."
           }
         ]
       }
@@ -64,24 +64,23 @@
 
     // Hover tooltips applied to existing controls
     tooltips: {
-      "#inspector": "Inspect live frequency & dB under cursor (I)",
-      "#calcBtn": "Drag a band to average dB differences (C)",
-      "#spreadBtn": "Toggle min–max seating spread shading (S)",
-      "#label": "Toggle graph curve labels (L)",
-      "#download": "Save 4K 16:9 PNG graph",
-      "#download-faux": "Save 4K 16:9 PNG graph",
-      "#screenshot-btn": "Copy 4K PNG to clipboard (or Share on mobile)",
-      "#copy-url": "Copy shareable link with models, tilt, spread & EQ",
-      ".disable-filters": "Bypass / enable EQ with loudness matching (B)",
-      "#play-button": "Play / pause EQ demo audio (Space)",
-      ".toggle-eq-overlay": "Plot pure EQ transfer curve on graph",
-      ".toggle-fft": "Show real-time FFT spectrum behind the graph",
-      ".toggle-fft-peak": "Hold 1-second peak envelope above FFT",
-      "#guideBtn": "Quick guide & keyboard shortcuts (?)"
+      "#inspector": "Cursor frequency & dB readout (I)",
+      "#calcBtn": "Average dB difference over a frequency range (C)",
+      "#spreadBtn": "Show min–max seating spread (S)",
+      "#label": "Toggle labels (L)",
+      "#download": "Save 4K PNG (E)",
+      "#download-faux": "Save 4K PNG (E)",
+      "#screenshot-btn": "Copy 4K PNG to clipboard",
+      "#copy-url": "Copy link with current models, tilt, and EQ",
+      ".disable-filters": "Bypass EQ with loudness matching (B)",
+      "#play-button": "Play / pause (Space)",
+      ".toggle-eq-overlay": "Show EQ curve on graph",
+      ".toggle-fft": "Live FFT spectrum behind graph",
+      ".toggle-fft-peak": "1s FFT peak hold"
     },
 
     // Quick Guide steps (scannable bold-lead items, zero blackout dimming)
-    // Each step supports `items` ([{ label, text }]), plus optional `body` string.
+    // Each step supports `items` ([{ label, text, joiner? }]), plus optional `body` string.
     tourSteps: [
       {
         id: "browse",
@@ -89,11 +88,13 @@
         tab: "models",
         selectors: ["div.select"],
         mobileSelectors: ["section.parts-secondary"],
+        scrollPrimaryTop: true,
+        pad: -4,
         placement: "right",
         items: [
-          { label: "Click a model", text: "preview it solo (L + R), or open its chevron for pad and glasses variants." },
-          { label: "+ or Ctrl+Click", text: "stack models for side-by-side comparison." },
-          { label: "Pin", text: "lock an active model in place while browsing others." }
+          { label: "Select a model", joiner: " ", text: "to view it (L + R), or expand the arrow for other measured variants." },
+          { label: "+ or Ctrl+Click", text: "Stack models for side-by-side comparison." },
+          { label: "Pin", text: "Lock an active model in place while browsing others." }
         ]
       },
       {
@@ -101,11 +102,12 @@
         title: "Channels & Seatings",
         tab: "models",
         selectors: ["table.manageTable"],
+        pad: { x: -4, y: 3 },
         placement: "top",
         items: [
-          { label: "Eye icons", text: "toggle Left, Right, or L + R independently." },
-          { label: "Pill label / ▾ menu", text: "flip AVG vs. ALL, or pick a single seating (L1–R3)." },
-          { label: "Color dot & Offset", text: "customize colors/lines or shift dB vertically." }
+          { label: "Eye icons", text: "Toggle Left, Right, or L + R independently." },
+          { label: "Seat selection (▾)", text: "Choose between AVG, ALL, or a single seating for each channel." },
+          { label: "Color dot & Offset", text: "Customize colors/lines or shift dB vertically." }
         ]
       },
       {
@@ -113,10 +115,11 @@
         title: "Reference Views & Tilt",
         tab: "models",
         selectors: ["div.targets", "div.customDF"],
+        pad: -4,
         placement: "top",
         items: [
-          { label: "Reference Views", text: "switch between 10 dB downwards tilt and flat Fc-Construct DF-HRTF." },
-          { label: "Preference sliders", text: "adjust Tilt, Bass, Treble, or Ear Gain and save custom presets." }
+          { label: "Reference Views", text: "Switch between 10 dB downwards tilt and flat Fc-Construct DF-HRTF." },
+          { label: "Preference sliders", text: "Adjust Tilt, Bass, Treble, or Ear Gain and save custom presets." }
         ]
       },
       {
@@ -124,9 +127,12 @@
         title: "Analysis & Sharing",
         tab: "models",
         selectors: ["div.tools"],
-        placement: "bottom",
+        scrollPrimaryTop: true,
+        pad: -4,
+        placement: "bottom-start",
         items: [
           { label: "Analysis", text: "Inspect (cursor readout), Calculate (band average), Spread (seating variance), and Normalize (default 500 Hz)." },
+          { label: "Similar", text: "Find the 5 closest headphones to any single plotted curve or target." },
           { label: "Sharing", text: "Save or Screenshot in 4K, or Copy URL to share your models, tilt, spread, and active EQ." }
         ]
       },
@@ -136,25 +142,28 @@
         tab: "extra",
         selectors: ["div.extra-eq"],
         scrollSidebarTo: "div.extra-eq",
+        pad: 10,
+        clampTo: "div.extra-panel",
         placement: "right",
         items: [
-          { label: "Double-click graph", text: "engage EQ or add nodes; double-click an existing node to reset or remove it." },
-          { label: "Drag & Scroll", text: "drag nodes for frequency & gain (Shift for fine control); scroll wheel over a node to change Q." },
-          { label: "EQ Scope", text: "switch L+R, Left, and Right for per-channel trims." },
-          { label: "Bypass (B) & Export", text: "volume-matched A/B toggle, saved presets, and APO / Wavelet export." }
+          { label: "8-band EQ", text: "Starts with 8 default bands you can type values into directly (or add/remove with + / -)." },
+          { label: "Graph nodes", text: "Double-click the graph to drop a node and start EQing. Drag to move (hold Shift for fine control), scroll for Q, or double-click a node to reset or remove it." },
+          { label: "EQ Scope", text: "Switch between L+R, Left, and Right for per-channel trims." },
+          { label: "Bypass (B)", text: "A/B test with automatic volume matching (approximate)." }
         ]
       },
       {
         id: "audio",
-        title: "Live Audio & Uploads",
+        title: "Test Your EQ",
         tab: "extra",
         selectors: [".extra-music-player", ".extra-upload", ".extra-demo"],
         scrollSidebarTo: "top",
+        pad: 10,
+        clampTo: "div.extra-panel",
         placement: "right",
         items: [
-          { label: "Audition live", text: "play Pink Noise, Scarlet Fire, Tone Generator, or the desktop Music Player through your EQ." },
-          { label: "Local uploads", text: "load your own songs, REW .txt curves, or custom targets (browser-only)." },
-          { label: "Shortcuts & Guide", text: "press ? anytime for keyboard shortcuts, or click Guide in the top right to revisit." }
+          { label: "Music Player", text: "Load your local music library to test your EQ across all your tracks." },
+          { label: "Uploads", text: "Test with a select track or compare against unique FRs or targets." }
         ]
       }
     ],
@@ -167,7 +176,7 @@
       { key: "L", label: "Toggle curve labels", selector: "#label" },
       { key: "B", label: "Bypass / enable EQ (A/B)", selector: ".disable-filters" },
       { key: "Space", label: "Play / pause audio", action: "togglePlay" },
-      { key: "?", label: "Keyboard shortcuts", action: "openShortcuts" },
+      { key: "E", label: "Save 4K PNG", selector: "#download" },
       { key: "Esc", label: "Close guide / exit active tool", action: "escape" }
     ]
   };
@@ -180,9 +189,7 @@
     tourOpen: false,
     tourIndex: 0,
     shortcutsOpen: false,
-    menuOpen: false,
     welcomeEl: null,
-    menuEl: null,
     highlightEl: null,
     cardEl: null,
     modalEl: null,
@@ -272,7 +279,25 @@
       parent = parent.parentElement;
     }
 
-    const viewport = { left: 4, top: 4, right: window.innerWidth - 4, bottom: window.innerHeight - 4 };
+    const primary = document.querySelector("section.parts-primary");
+    const graphBox = primary ? primary.querySelector("div.graphBox") : null;
+    if (primary && graphBox && primary.contains(el) && !graphBox.contains(el)) {
+      const gcs = window.getComputedStyle(graphBox);
+      if (gcs.position === "sticky" || gcs.position === "fixed") {
+        const gr = graphBox.getBoundingClientRect();
+        if (isVisibleRect(gr)) {
+          rect = intersectRects(rect, {
+            left: rect.left,
+            right: rect.right,
+            top: gr.bottom,
+            bottom: rect.bottom
+          });
+          if (!rect) return null;
+        }
+      }
+    }
+
+    const viewport = { left: 0, top: 0, right: window.innerWidth, bottom: window.innerHeight };
     return intersectRects(rect, viewport);
   }
 
@@ -374,9 +399,9 @@
 
   function updateGuideButtonSelected() {
     if (!state.guideBtn) return;
-    const active = state.tourOpen || state.shortcutsOpen || state.menuOpen;
+    const active = state.tourOpen || state.shortcutsOpen;
     state.guideBtn.classList.toggle("selected", active);
-    state.guideBtn.setAttribute("aria-expanded", state.menuOpen ? "true" : "false");
+    state.guideBtn.setAttribute("aria-pressed", active ? "true" : "false");
   }
 
   // --------------------------------------------------------------------------
@@ -424,7 +449,7 @@
   }
 
   // --------------------------------------------------------------------------
-  // 2. Top-Right Toolbar "Guide" Button + Dropdown Menu
+  // 2. Top-Right Toolbar "Guide" Button
   // --------------------------------------------------------------------------
   function injectToolbarButton() {
     const toolsBar = document.querySelector("div.tools");
@@ -437,91 +462,21 @@
     btn.type = "button";
     btn.id = "guideBtn";
     btn.textContent = GUIDE_CONFIG.toolbarButtonLabel || "Guide";
-    btn.setAttribute("aria-haspopup", "menu");
-    btn.setAttribute("aria-expanded", "false");
-    btn.setAttribute("title", GUIDE_CONFIG.tooltips["#guideBtn"] || "Quick guide & keyboard shortcuts (?)");
+    btn.setAttribute("aria-pressed", "false");
 
     btn.addEventListener("click", function (e) {
       e.stopPropagation();
       dismissWelcomePrompt(false);
-      if (state.menuOpen) {
-        closeMenu();
+      if (state.tourOpen) {
+        closeTour();
       } else {
-        openMenu();
+        startTour(0);
       }
     });
 
     slot.appendChild(btn);
     toolsBar.appendChild(slot);
     state.guideBtn = btn;
-  }
-
-  function closeMenu() {
-    if (state.menuEl) {
-      state.menuEl.remove();
-      state.menuEl = null;
-    }
-    state.menuOpen = false;
-    updateGuideButtonSelected();
-  }
-
-  function openMenu() {
-    closeMenu();
-    if (isMobileViewport() || !state.guideBtn) return;
-
-    const menu = document.createElement("div");
-    menu.className = "gt-tour-menu";
-    menu.setAttribute("role", "menu");
-
-    const tourItem = document.createElement("button");
-    tourItem.type = "button";
-    tourItem.className = "gt-tour-menu-item";
-    tourItem.setAttribute("role", "menuitem");
-    tourItem.innerHTML =
-      '<span>Quick Guide</span><span class="gt-tour-menu-item-meta">' +
-      GUIDE_CONFIG.tourSteps.length +
-      " steps</span>";
-    tourItem.addEventListener("click", function (e) {
-      e.stopPropagation();
-      closeMenu();
-      startTour(0);
-    });
-
-    const divider = document.createElement("div");
-    divider.className = "gt-tour-menu-divider";
-
-    const shortcutsItem = document.createElement("button");
-    shortcutsItem.type = "button";
-    shortcutsItem.className = "gt-tour-menu-item";
-    shortcutsItem.setAttribute("role", "menuitem");
-    shortcutsItem.innerHTML =
-      '<span>Keyboard Shortcuts</span><kbd class="gt-tour-kbd">?</kbd>';
-    shortcutsItem.addEventListener("click", function (e) {
-      e.stopPropagation();
-      closeMenu();
-      openShortcuts();
-    });
-
-    menu.appendChild(tourItem);
-    menu.appendChild(divider);
-    menu.appendChild(shortcutsItem);
-    document.body.appendChild(menu);
-
-    const btnRect = state.guideBtn.getBoundingClientRect();
-    const menuRect = menu.getBoundingClientRect();
-    const pad = 10;
-    let left = btnRect.right - menuRect.width;
-    left = Math.max(pad, Math.min(window.innerWidth - menuRect.width - pad, left));
-    let top = btnRect.bottom + 6;
-    if (top + menuRect.height > window.innerHeight - pad) {
-      top = Math.max(pad, btnRect.top - menuRect.height - 6);
-    }
-    menu.style.left = Math.round(left) + "px";
-    menu.style.top = Math.round(top) + "px";
-
-    state.menuEl = menu;
-    state.menuOpen = true;
-    updateGuideButtonSelected();
   }
 
   // --------------------------------------------------------------------------
@@ -654,17 +609,39 @@
       return;
     }
 
-    const ringPad = 4;
-    const rx = Math.max(4, unionRect.left - ringPad);
-    const ry = Math.max(4, unionRect.top - ringPad);
-    const rw = Math.min(vw - rx - 4, unionRect.width + ringPad * 2);
-    const rh = Math.min(vh - ry - 4, unionRect.height + ringPad * 2);
+    const padX = typeof step.pad === "number" ? step.pad : (step.pad && typeof step.pad.x === "number" ? step.pad.x : -4);
+    const padY = typeof step.pad === "number" ? step.pad : (step.pad && typeof step.pad.y === "number" ? step.pad.y : -4);
+
+    let minLeft = 4;
+    let minTop = 4;
+    let maxRight = vw - 4;
+    let maxBottom = vh - 4;
+
+    if (step.clampTo) {
+      const clampEl = document.querySelector(step.clampTo);
+      if (clampEl) {
+        const cr = clampEl.getBoundingClientRect();
+        if (isVisibleRect(cr)) {
+          minLeft = Math.max(minLeft, cr.left + 4);
+          minTop = Math.max(minTop, cr.top + 4);
+          maxRight = Math.min(maxRight, cr.right - 4);
+          maxBottom = Math.min(maxBottom, cr.bottom - 4);
+        }
+      }
+    }
+
+    const rx = Math.max(minLeft, unionRect.left - padX);
+    const ry = Math.max(minTop, unionRect.top - padY);
+    const rRight = Math.min(maxRight, unionRect.right + padX);
+    const rBottom = Math.min(maxBottom, unionRect.bottom + padY);
+    const rw = Math.max(16, rRight - rx);
+    const rh = Math.max(16, rBottom - ry);
 
     state.highlightEl.classList.remove("is-hidden");
     state.highlightEl.style.left = Math.round(rx) + "px";
     state.highlightEl.style.top = Math.round(ry) + "px";
-    state.highlightEl.style.width = Math.max(16, Math.round(rw)) + "px";
-    state.highlightEl.style.height = Math.max(16, Math.round(rh)) + "px";
+    state.highlightEl.style.width = Math.round(rw) + "px";
+    state.highlightEl.style.height = Math.round(rh) + "px";
 
     const plotAnchor =
       document.querySelector("div.graph-svg-wrap") ||
@@ -680,7 +657,9 @@
       right: { left: rx + rw + gap, top: rightTop },
       left: { left: rx - cardRect.width - gap, top: ry },
       bottom: { left: rx + (rw - cardRect.width) / 2, top: ry + rh + gap },
-      top: { left: rx + (rw - cardRect.width) / 2, top: ry - cardRect.height - gap }
+      "bottom-start": { left: rx + 6, top: ry + rh + gap },
+      top: { left: rx + (rw - cardRect.width) / 2, top: ry - cardRect.height - gap },
+      "top-start": { left: rx, top: ry - cardRect.height - gap }
     };
 
     const order =
@@ -688,8 +667,12 @@
         ? ["right", "bottom", "top", "left"]
         : pref === "left"
         ? ["left", "bottom", "top", "right"]
+        : pref === "top-start"
+        ? ["top-start", "top", "bottom-start", "right"]
         : pref === "top"
         ? ["top", "bottom", "right", "left"]
+        : pref === "bottom-start"
+        ? ["bottom-start", "bottom", "top-start", "right"]
         : pref === "bottom"
         ? ["bottom", "top", "right", "left"]
         : ["bottom", "right", "top", "left"];
@@ -732,7 +715,60 @@
 
     const el = extraPanel.querySelector(step.scrollSidebarTo);
     if (el) {
-      extraPanel.scrollTop = Math.max(0, el.offsetTop - 10);
+      extraPanel.scrollTop = Math.max(0, el.offsetTop - 16);
+    }
+  }
+
+  function syncPrimaryScrollForStep(step) {
+    const primary = document.querySelector("section.parts-primary");
+    if (!primary) return;
+
+    if (step.scrollPrimaryTop) {
+      if (primary.scrollTop > 0) primary.scrollTop = 0;
+      return;
+    }
+
+    if (step.scrollSidebarTo) return;
+    const sels = step.selectors || [];
+    if (!sels.length) return;
+
+    let minTop = Infinity;
+    let maxBottom = -Infinity;
+    let insidePrimary = false;
+    let insideGraphBox = false;
+    const graphBox = primary.querySelector("div.graphBox");
+    sels.forEach((sel) => {
+      document.querySelectorAll(sel).forEach((el) => {
+        if (!primary.contains(el)) return;
+        const r = el.getBoundingClientRect();
+        if (r.width > 4 && r.height > 4) {
+          insidePrimary = true;
+          if (graphBox && graphBox.contains(el)) insideGraphBox = true;
+          if (r.top < minTop) minTop = r.top;
+          if (r.bottom > maxBottom) maxBottom = r.bottom;
+        }
+      });
+    });
+
+    if (!insidePrimary) return;
+
+    const pr = primary.getBoundingClientRect();
+    let visibleTop = pr.top;
+    if (graphBox && !insideGraphBox) {
+      const gcs = window.getComputedStyle(graphBox);
+      if (gcs.position === "sticky" || gcs.position === "fixed") {
+        const gr = graphBox.getBoundingClientRect();
+        if (isVisibleRect(gr)) {
+          visibleTop = Math.max(visibleTop, gr.bottom);
+        }
+      }
+    }
+
+    const bottomMargin = 20;
+    if (minTop < visibleTop - 1) {
+      primary.scrollTop = Math.max(0, primary.scrollTop - (visibleTop - minTop));
+    } else if (maxBottom > pr.bottom - bottomMargin) {
+      primary.scrollTop += maxBottom - (pr.bottom - bottomMargin);
     }
   }
 
@@ -802,7 +838,8 @@
             strong.textContent = item.label;
             li.appendChild(strong);
             if (item.text) {
-              li.appendChild(document.createTextNode(" — " + item.text));
+              const sep = typeof item.joiner === "string" ? item.joiner : ": ";
+              li.appendChild(document.createTextNode(sep + item.text));
             }
           } else if (item.text) {
             li.textContent = item.text;
@@ -835,6 +872,15 @@
     const rightNav = document.createElement("div");
     rightNav.className = "gt-tour-nav-right";
 
+    const shortcutsBtn = document.createElement("button");
+    shortcutsBtn.type = "button";
+    shortcutsBtn.className = "gt-tour-shortcuts-btn";
+    shortcutsBtn.setAttribute("title", "Keyboard shortcuts (?)");
+    shortcutsBtn.setAttribute("aria-label", "Keyboard shortcuts");
+    shortcutsBtn.innerHTML =
+      '<span>Shortcuts</span><kbd class="gt-tour-shortcuts-key">?</kbd>';
+    shortcutsBtn.addEventListener("click", () => openShortcuts());
+
     const backBtn = document.createElement("button");
     backBtn.type = "button";
     backBtn.className = "gt-tour-btn";
@@ -854,6 +900,7 @@
       }
     });
 
+    rightNav.appendChild(shortcutsBtn);
     rightNav.appendChild(backBtn);
     rightNav.appendChild(nextBtn);
     footer.appendChild(dots);
@@ -864,19 +911,7 @@
     card.appendChild(bodyWrap);
     card.appendChild(footer);
 
-    if (!step.scrollSidebarTo && sels.length) {
-      const firstEl = document.querySelector(sels[0]);
-      if (firstEl && typeof firstEl.scrollIntoView === "function") {
-        const r = firstEl.getBoundingClientRect();
-        if (r.bottom < 20 || r.top > window.innerHeight - 20) {
-          try {
-            firstEl.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
-          } catch (_) {
-            firstEl.scrollIntoView(false);
-          }
-        }
-      }
-    }
+    syncPrimaryScrollForStep(step);
 
     positionTourOverlay(step);
     window.requestAnimationFrame(() => positionTourOverlay(step));
@@ -889,7 +924,6 @@
 
   function startTour(startIndex) {
     if (isMobileViewport()) return;
-    closeMenu();
     closeShortcuts();
     dismissWelcomePrompt(true);
 
@@ -945,7 +979,6 @@
   // --------------------------------------------------------------------------
   function openShortcuts() {
     if (isMobileViewport()) return;
-    closeMenu();
     closeTour();
     dismissWelcomePrompt(true);
     if (state.shortcutsOpen) return;
@@ -968,11 +1001,7 @@
     const h3 = document.createElement("h3");
     h3.className = "gt-tour-modal-title";
     h3.textContent = "Keyboard Shortcuts";
-    const sub = document.createElement("p");
-    sub.className = "gt-tour-modal-sub";
-    sub.textContent = "Automatically paused while typing inside any input.";
     titleWrap.appendChild(h3);
-    titleWrap.appendChild(sub);
 
     const closeBtn = document.createElement("button");
     closeBtn.type = "button";
@@ -1004,29 +1033,56 @@
       grid.appendChild(row);
     });
 
-    const extraNote = document.createElement("p");
-    extraNote.className = "gt-tour-shortcut-section-note";
-    extraNote.textContent =
-      "Mouse tips: Ctrl+Click stacks models · Hold Shift while dragging an EQ node for fine control · Scroll wheel over an EQ node adjusts Q.";
+    const mouseSection = document.createElement("div");
+    mouseSection.className = "gt-tour-mouse-section";
 
-    const footer = document.createElement("div");
-    footer.className = "gt-tour-modal-footer";
+    const mouseHeading = document.createElement("h4");
+    mouseHeading.className = "gt-tour-mouse-heading";
+    mouseHeading.textContent = "Mouse tips";
+    mouseSection.appendChild(mouseHeading);
 
-    const tourBtn = document.createElement("button");
-    tourBtn.type = "button";
-    tourBtn.className = "gt-tour-btn";
-    tourBtn.textContent = "Open Quick Guide";
-    tourBtn.addEventListener("click", () => {
-      closeShortcuts();
-      startTour(0);
+    const mouseList = document.createElement("ul");
+    mouseList.className = "gt-tour-mouse-list";
+
+    const mouseTips = [
+      { keys: ["Ctrl", "Click"], text: "Add a model to the graph" },
+      { keys: ["Shift", "Drag"], text: "Fine-tune an EQ node" },
+      { keys: ["Scroll"], text: "Adjust Q over an EQ node" }
+    ];
+
+    mouseTips.forEach((tip) => {
+      const li = document.createElement("li");
+      li.className = "gt-tour-mouse-item";
+
+      const keyGroup = document.createElement("span");
+      keyGroup.className = "gt-tour-mouse-keys";
+      tip.keys.forEach((k, idx) => {
+        if (idx > 0) {
+          const plus = document.createElement("span");
+          plus.className = "gt-tour-mouse-plus";
+          plus.textContent = "+";
+          keyGroup.appendChild(plus);
+        }
+        const kbd = document.createElement("kbd");
+        kbd.className = "gt-tour-kbd";
+        kbd.textContent = k;
+        keyGroup.appendChild(kbd);
+      });
+
+      const desc = document.createElement("span");
+      desc.className = "gt-tour-mouse-desc";
+      desc.textContent = tip.text;
+
+      li.appendChild(keyGroup);
+      li.appendChild(desc);
+      mouseList.appendChild(li);
     });
 
-    footer.appendChild(tourBtn);
+    mouseSection.appendChild(mouseList);
 
     modal.appendChild(head);
     modal.appendChild(grid);
-    modal.appendChild(extraNote);
-    modal.appendChild(footer);
+    modal.appendChild(mouseSection);
     backdrop.appendChild(modal);
     document.body.appendChild(backdrop);
 
@@ -1061,10 +1117,6 @@
   }
 
   function handleEscapeAction() {
-    if (state.menuOpen) {
-      closeMenu();
-      return true;
-    }
     if (state.shortcutsOpen) {
       closeShortcuts();
       return true;
@@ -1101,6 +1153,11 @@
     }
 
     if (state.tourOpen) {
+      if (e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && !isTypingTarget(e.target)) {
+        e.preventDefault();
+        openShortcuts();
+        return;
+      }
       if (e.key === "ArrowRight") {
         e.preventDefault();
         if (state.tourIndex < GUIDE_CONFIG.tourSteps.length - 1) {
@@ -1168,26 +1225,13 @@
 
   function bindGlobalListeners() {
     document.addEventListener("keydown", onGlobalKeyDown);
-    document.addEventListener("click", function (e) {
-      if (
-        state.menuOpen &&
-        state.menuEl &&
-        !state.menuEl.contains(e.target) &&
-        state.guideBtn &&
-        !state.guideBtn.contains(e.target)
-      ) {
-        closeMenu();
-      }
-    });
     window.addEventListener("resize", function () {
       if (isMobileViewport()) {
-        closeMenu();
         closeTour();
         closeShortcuts();
         dismissWelcomePrompt(false);
         return;
       }
-      if (state.menuOpen) closeMenu();
       scheduleReposition();
     });
     window.addEventListener("scroll", scheduleReposition, true);
@@ -1210,7 +1254,6 @@
     startTour: startTour,
     openShortcuts: openShortcuts,
     close: function () {
-      closeMenu();
       closeTour();
       closeShortcuts();
       dismissWelcomePrompt(false);

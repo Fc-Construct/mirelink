@@ -355,10 +355,6 @@ function addExtra() {
         if (btnEqOverlay) {
             btnEqOverlay.classList.toggle("selected", eqSession.overlayEnabled);
         }
-        if (landscapeEqToggleBtn) {
-            landscapeEqToggleBtn.classList.toggle("is-active", eqSession.overlayEnabled);
-            landscapeEqToggleBtn.setAttribute("aria-pressed", eqSession.overlayEnabled ? "true" : "false");
-        }
     }
 
     const boundHoverRows = new WeakSet();
@@ -654,7 +650,6 @@ function addExtra() {
     let touchPillEl = null;
     let touchScrubState = null;
     let landscapeEqDockEl = null;
-    let landscapeEqToggleBtn = null;
     let wheelTipTimer = null;
     let dragState = null;
     let handleLayerEventsBound = false;
@@ -2631,7 +2626,7 @@ function addExtra() {
             let delBtn = document.createElement("button");
             delBtn.type = "button";
             delBtn.className = "eq-pill-btn eq-pill-delete";
-            delBtn.title = "Delete saved preset permanently";
+            delBtn.title = "Delete preset";
             delBtn.setAttribute("aria-label", "Delete preset " + preset.name);
             delBtn.textContent = "×";
             delBtn.addEventListener("click", (e) => {
@@ -4136,25 +4131,7 @@ function addExtra() {
         dock.id = "landscape-eq-dock";
         dock.className = "landscape-eq-dock";
 
-        // Top button: quick engage / hide EQ curve & interactive nodes
-        let eqBtn = document.createElement("button");
-        eqBtn.type = "button";
-        eqBtn.id = "landscape-eq-toggle";
-        eqBtn.className = "landscape-eq-btn landscape-eq-toggle";
-        eqBtn.setAttribute("aria-label", "Toggle EQ curve and nodes");
-        eqBtn.setAttribute("aria-pressed", eqSession.overlayEnabled ? "true" : "false");
-        eqBtn.setAttribute("title", "Show / hide EQ curve & nodes");
-        eqBtn.innerHTML =
-            '<svg class="landscape-eq-sliders" viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">' +
-              '<line x1="4" y1="2.5" x2="4" y2="15.5"/>' +
-              '<circle cx="4" cy="6.5" r="1.9" fill="currentColor" stroke="none"/>' +
-              '<line x1="9" y1="2.5" x2="9" y2="15.5"/>' +
-              '<circle cx="9" cy="11.5" r="1.9" fill="currentColor" stroke="none"/>' +
-              '<line x1="14" y1="2.5" x2="14" y2="15.5"/>' +
-              '<circle cx="14" cy="7.5" r="1.9" fill="currentColor" stroke="none"/>' +
-            '</svg>';
-
-        // Bottom button: open / close split-screen EQ sidebar (does not force EQ curve on)
+        // Single unified handle button: slim chevron when resting, extends [EQ icon + chevron] on peek
         let sidebarBtn = document.createElement("button");
         sidebarBtn.type = "button";
         sidebarBtn.id = "landscape-eq-sidebar-btn";
@@ -4163,29 +4140,48 @@ function addExtra() {
         sidebarBtn.setAttribute("aria-expanded", "false");
         sidebarBtn.setAttribute("title", "Open / close Equalizer sidebar");
         sidebarBtn.innerHTML =
+            '<span class="landscape-eq-icon" aria-hidden="true">' +
+              '<svg class="landscape-eq-sliders" viewBox="0 0 18 18" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">' +
+                '<line x1="4" y1="2.5" x2="4" y2="15.5"/>' +
+                '<circle cx="4" cy="6.5" r="1.9" fill="currentColor" stroke="none"/>' +
+                '<line x1="9" y1="2.5" x2="9" y2="15.5"/>' +
+                '<circle cx="9" cy="11.5" r="1.9" fill="currentColor" stroke="none"/>' +
+                '<line x1="14" y1="2.5" x2="14" y2="15.5"/>' +
+                '<circle cx="14" cy="7.5" r="1.9" fill="currentColor" stroke="none"/>' +
+              '</svg>' +
+            '</span>' +
             '<svg class="landscape-eq-chevron" viewBox="0 0 10 14" width="9" height="11" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
               '<path d="M2.5 2L7.5 7L2.5 12"/>' +
             '</svg>';
 
-        dock.appendChild(eqBtn);
         dock.appendChild(sidebarBtn);
 
         let landscapeQuery = window.matchMedia("(max-width: 1000px) and (max-height: 500px) and (min-aspect-ratio: 3 / 2)");
+        let peekTimer = null;
+        let suppressDockClick = false;
+        const PEEK_DURATION_MS = 3000;
 
-        eqBtn.addEventListener("click", (e) => {
-            e.stopPropagation();
-            eqSession.overlayEnabled = !eqSession.overlayEnabled;
-            eqSession.overlayDismissed = !eqSession.overlayEnabled;
-            eqSession.overlayUserEnabled = eqSession.overlayEnabled;
-            syncEqOverlayButton();
-            redrawEQOverlay();
-            if (typeof window.trackFeatureUsed === "function") {
-                window.trackFeatureUsed("eq_overlay");
+        function collapseDockPeek() {
+            if (peekTimer) {
+                window.clearTimeout(peekTimer);
+                peekTimer = null;
             }
-        });
+            dock.classList.remove("is-peeked");
+        }
+
+        function extendDockPeek(durationMs) {
+            if (!landscapeQuery.matches || document.body.classList.contains("landscape-eq-open")) return;
+            dock.classList.add("is-peeked");
+            if (peekTimer) window.clearTimeout(peekTimer);
+            peekTimer = window.setTimeout(() => {
+                peekTimer = null;
+                dock.classList.remove("is-peeked");
+            }, typeof durationMs === "number" ? durationMs : PEEK_DURATION_MS);
+        }
 
         function setLandscapeEqOpen(open) {
             let nextOpen = !!open && landscapeQuery.matches;
+            collapseDockPeek();
             document.body.classList.toggle("landscape-eq-open", nextOpen);
             sidebarBtn.setAttribute("aria-expanded", nextOpen ? "true" : "false");
 
@@ -4211,11 +4207,193 @@ function addExtra() {
 
         sidebarBtn.addEventListener("click", (e) => {
             e.stopPropagation();
-            setLandscapeEqOpen(!document.body.classList.contains("landscape-eq-open"));
+            if (suppressDockClick) {
+                suppressDockClick = false;
+                return;
+            }
+            let isOpen = document.body.classList.contains("landscape-eq-open");
+            if (isOpen) {
+                setLandscapeEqOpen(false);
+            } else if (dock.classList.contains("is-peeked")) {
+                setLandscapeEqOpen(true);
+            } else {
+                // First tap on slim chevron extends [EQ | >] for a few seconds; second tap opens sidebar
+                extendDockPeek(PEEK_DURATION_MS);
+            }
+        });
+
+        // Collapse extended peek immediately if tapping elsewhere on screen
+        document.addEventListener("pointerdown", (e) => {
+            if (!dock.classList.contains("is-peeked")) return;
+            if (e.target && dock.contains(e.target)) return;
+            collapseDockPeek();
+        }, true);
+
+        // Left-edge & dock horizontal swipe gesture:
+        // - Light swipe right from left edge -> extends [EQ | >] peek for 3s
+        // - Full swipe right from left edge -> opens EQ sidebar directly
+        // - Swipe left on dock when open -> closes EQ sidebar
+        let swipeState = {
+            active: false,
+            locked: false,
+            startX: 0,
+            startY: 0,
+            lastX: 0,
+            lastTime: 0,
+            velocity: 0,
+            wasOpen: false,
+            onDock: false
+        };
+
+        function canStartEdgeSwipe(clientX, target) {
+            if (!landscapeQuery.matches) return false;
+            if (document.body.getAttribute("data-input-state") === "focus") return false;
+            if (target && target.closest && (
+                target.closest(".eq-touch-pill") ||
+                target.closest("g.eq-handle") ||
+                target.closest("input[type='range']")
+            )) {
+                return false;
+            }
+            let isOpen = document.body.classList.contains("landscape-eq-open");
+            let onDock = !!(target && dock.contains(target));
+            if (isOpen) {
+                return onDock;
+            }
+            return onDock || clientX <= 44;
+        }
+
+        function onSwipeStart(clientX, clientY, target) {
+            if (!canStartEdgeSwipe(clientX, target)) return;
+            swipeState.active = true;
+            swipeState.locked = false;
+            swipeState.startX = clientX;
+            swipeState.startY = clientY;
+            swipeState.lastX = clientX;
+            swipeState.lastTime = performance.now();
+            swipeState.velocity = 0;
+            swipeState.wasOpen = document.body.classList.contains("landscape-eq-open");
+            swipeState.onDock = !!(target && dock.contains(target));
+        }
+
+        function onSwipeMove(clientX, clientY, evt) {
+            if (!swipeState.active) return;
+            let dx = clientX - swipeState.startX;
+            let dy = clientY - swipeState.startY;
+
+            if (!swipeState.locked) {
+                if (Math.abs(dy) > Math.abs(dx) && Math.abs(dy) > 10) {
+                    swipeState.active = false;
+                    return;
+                }
+                if (Math.abs(dx) < 10) return;
+                // Only capture rightward swipe when closed, leftward swipe when open
+                if (!swipeState.wasOpen && dx < 0) {
+                    swipeState.active = false;
+                    return;
+                }
+                if (swipeState.wasOpen && dx > 0) {
+                    swipeState.active = false;
+                    return;
+                }
+                swipeState.locked = true;
+            }
+
+            if (evt && evt.cancelable) evt.preventDefault();
+
+            let now = performance.now();
+            let dt = now - swipeState.lastTime;
+            if (dt > 0) {
+                swipeState.velocity = (clientX - swipeState.lastX) / dt; // px/ms
+            }
+            swipeState.lastX = clientX;
+            swipeState.lastTime = now;
+
+            // Live-reveal the extended [EQ | >] handle as soon as user starts swiping in
+            if (!swipeState.wasOpen && dx >= 12 && !dock.classList.contains("is-peeked")) {
+                dock.classList.add("is-peeked");
+                if (peekTimer) {
+                    window.clearTimeout(peekTimer);
+                    peekTimer = null;
+                }
+            }
+        }
+
+        function onSwipeEnd(clientX) {
+            if (!swipeState.active) return;
+            let wasLocked = swipeState.locked;
+            let wasOpen = swipeState.wasOpen;
+            let dx = clientX - swipeState.startX;
+            let vx = swipeState.velocity;
+            swipeState.active = false;
+            swipeState.locked = false;
+
+            if (!wasLocked) return;
+
+            if (swipeState.onDock) {
+                suppressDockClick = true;
+                window.setTimeout(() => { suppressDockClick = false; }, 140);
+            }
+
+            if (wasOpen) {
+                if (dx <= -40 || vx <= -0.45) {
+                    setLandscapeEqOpen(false);
+                }
+            } else {
+                // Full swipe or crisp rightward flick -> open sidebar directly without tapping
+                if (dx >= 75 || (vx >= 0.55 && dx >= 32)) {
+                    setLandscapeEqOpen(true);
+                } else if (dx >= 12) {
+                    // Light swipe -> hold extended [EQ | >] handle for a few seconds to be tapped
+                    extendDockPeek(PEEK_DURATION_MS);
+                } else {
+                    collapseDockPeek();
+                }
+            }
+        }
+
+        document.addEventListener("touchstart", (e) => {
+            if (!e.touches || e.touches.length !== 1) return;
+            onSwipeStart(e.touches[0].clientX, e.touches[0].clientY, e.target);
+        }, { passive: true });
+
+        document.addEventListener("touchmove", (e) => {
+            if (!swipeState.active || !e.touches || e.touches.length !== 1) return;
+            onSwipeMove(e.touches[0].clientX, e.touches[0].clientY, e);
+        }, { passive: false });
+
+        document.addEventListener("touchend", (e) => {
+            if (!swipeState.active) return;
+            let endX = (e.changedTouches && e.changedTouches[0]) ? e.changedTouches[0].clientX : swipeState.lastX;
+            onSwipeEnd(endX);
+        }, { passive: true });
+
+        document.addEventListener("touchcancel", () => {
+            if (!swipeState.active) return;
+            swipeState.active = false;
+            swipeState.locked = false;
+            if (dock.classList.contains("is-peeked")) {
+                extendDockPeek(PEEK_DURATION_MS);
+            }
+        }, { passive: true });
+
+        // Mouse drag support on dock & left edge for desktop emulation testing
+        document.addEventListener("mousedown", (e) => {
+            if (e.button !== 0 || !canStartEdgeSwipe(e.clientX, e.target)) return;
+            onSwipeStart(e.clientX, e.clientY, e.target);
+            let moveHandler = (ev) => onSwipeMove(ev.clientX, ev.clientY, ev);
+            let upHandler = (ev) => {
+                window.removeEventListener("mousemove", moveHandler);
+                window.removeEventListener("mouseup", upHandler);
+                onSwipeEnd(ev.clientX);
+            };
+            window.addEventListener("mousemove", moveHandler);
+            window.addEventListener("mouseup", upHandler);
         });
 
         function handleViewportChange() {
             if (!landscapeQuery.matches) {
+                collapseDockPeek();
                 if (document.body.classList.contains("landscape-eq-open")) {
                     document.body.classList.remove("landscape-eq-open");
                     sidebarBtn.setAttribute("aria-expanded", "false");
@@ -4242,7 +4420,6 @@ function addExtra() {
 
         document.body.appendChild(dock);
         landscapeEqDockEl = dock;
-        landscapeEqToggleBtn = eqBtn;
         syncEqOverlayButton();
     }
     initLandscapeEQMode();

@@ -2259,7 +2259,7 @@
                 : "No local tracks added yet";
             dom.emptySub.textContent = tracks.length
                 ? "Try clearing your filter or adding tracks via +."
-                : "Drag audio files/folders here or use + Files / + Folder above. Zero upload.";
+                : "Drop audio files or folders here, or use + Files / + Folder above.";
             return;
         }
         dom.emptyState.classList.add("hidden");
@@ -2451,10 +2451,6 @@
         rootEl.className = "hidden";
         rootEl.setAttribute("aria-label", "Music Player");
 
-        const browserTip = SUPPORTS_FS_HANDLES
-            ? `<p><strong>Library Persistence:</strong> Running on a Chromium browser—local file and folder references are saved cleanly in your browser across restarts without copying audio files.</p>`
-            : `<p><strong>Best on Chrome / Chromium:</strong> File and folder persistence across restarts uses Chromium's local File System Handles. In this browser, tracks remain loaded for your current session only.</p>`;
-
         rootEl.innerHTML = `
             <div class="mp-resize-handle mp-resize-n" data-dir="n"></div>
             <div class="mp-resize-handle mp-resize-s" data-dir="s"></div>
@@ -2483,8 +2479,8 @@
                         <button type="button" class="mp-icon-btn mp-close-btn" title="Close Music Player">${SVG.close}</button>
 
                         <div class="mp-popover mp-info-popover hidden" role="tooltip">
-                            ${browserTip}
-                            <p><strong>100% Local Playback:</strong> No audio is uploaded anywhere. All playback routes directly through MIRElink's EQ, Auto-Gain, and FFT analyzer.</p>
+                            <p><strong>Library Persistence:</strong> Files and folders load across restarts on Chromium browsers. If using a different browser (e.g. Firefox), uploaded tracks are only for your current session.</p>
+                            <p><strong>Local Playback:</strong> Your browser directly reads your music files; nothing is actually uploaded to any servers.</p>
                         </div>
 
                         <div class="mp-popover mp-pref-popover hidden">
@@ -2527,7 +2523,7 @@
                             </table>
                             <div class="mp-empty-state">
                                 <strong class="mp-empty-title">No local tracks added yet</strong>
-                                <span class="mp-empty-sub">Drag audio files/folders here or use + Files / + Folder above. Zero upload.</span>
+                                <span class="mp-empty-sub">Drop audio files or folders here, or use + Files / + Folder above.</span>
                             </div>
                         </div>
                         <div class="mp-drop-overlay hidden">Drop audio files or folders to add</div>

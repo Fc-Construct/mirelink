@@ -1,0 +1,653 @@
+/* ============================================================================
+   MIRElink Standalone "Find Similar" Component Styles
+   Consistent with native sidebar phone-item & variant-tree design across
+   Light (:root), Dark (body.theme-dark), and Contrast (body.theme-contrast).
+   ============================================================================ */
+
+/* Toolbar Button (#similarBtn) */
+div.miscTools button#similarBtn.similar-disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+div.miscTools button#similarBtn.similar-disabled:hover {
+    opacity: 0.5;
+}
+
+/* Sidebar Panel Container (swaps inside div.select without mutating data-selected) */
+div.select > div.similar-panel {
+    display: none;
+    flex-direction: column;
+    flex: 1 1 0%;
+    min-height: 0;
+    width: 100%;
+    box-sizing: border-box;
+    overflow: hidden;
+    background-color: var(--background-color);
+    color: var(--font-color-primary);
+    font-family: var(--font-primary);
+}
+
+div.select.is-similar-open > div.selector-panel,
+div.select.is-similar-open > div.extra-panel {
+    display: none !important;
+}
+
+div.select.is-similar-open > div.similar-panel {
+    display: flex !important;
+}
+
+/* Keep selector tabs neutral (inactive) while Similar view is active */
+div.select.is-similar-open > div.selector-tabs button {
+    background-color: var(--background-color) !important;
+    color: var(--accent-color-contrast) !important;
+    border-color: var(--background-color-contrast-more) !important;
+}
+
+/* Landscape EQ split-screen always takes priority over Similar panel */
+body.landscape-eq-open div.select.is-similar-open > div.similar-panel {
+    display: none !important;
+}
+
+body.landscape-eq-open div.select.is-similar-open > div.extra-panel {
+    display: flex !important;
+}
+
+/* Slim single-line utility bar (replaces bulky 3-line header) */
+div.similar-panel div.similar-topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px 4px 12px;
+    flex: 0 0 auto;
+}
+
+div.similar-panel span.similar-topbar-label {
+    min-width: 0;
+    flex: 1 1 auto;
+    font-size: 10.5px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: var(--font-color-primary);
+    opacity: 0.68;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+div.similar-panel div.similar-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex: 0 0 auto;
+}
+
+div.similar-panel button.similar-icon-btn {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--background-color-contrast-more);
+    background-color: var(--background-color);
+    color: var(--font-color-primary);
+    font-family: var(--font-primary);
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+
+div.similar-panel button.similar-icon-btn.similar-info-btn {
+    font-style: italic;
+    font-family: Georgia, serif;
+}
+
+div.similar-panel button.similar-icon-btn.similar-close-btn {
+    font-size: 15px;
+    font-weight: 400;
+}
+
+div.similar-panel button.similar-icon-btn:hover,
+div.similar-panel button.similar-icon-btn.is-active {
+    background-color: var(--accent-color);
+    border-color: var(--accent-color);
+    color: var(--font-color-secondary);
+}
+
+/* Collapsible Methodology Box (safe across Light, Dark, and Contrast) */
+div.similar-panel div.similar-methodology {
+    flex: 0 0 auto;
+    margin: 10px 12px 2px 12px;
+    padding: 9px 11px;
+    border-radius: 6px;
+    border: 1px solid var(--background-color-contrast-more);
+    background-color: var(--background-color-selected);
+    color: var(--font-color-selected);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+div.similar-panel div.similar-methodology p {
+    margin: 0 0 5px 0;
+}
+
+div.similar-panel div.similar-methodology ul {
+    margin: 0;
+    padding-left: 15px;
+}
+
+div.similar-panel div.similar-methodology li {
+    margin-bottom: 3px;
+}
+
+div.similar-panel div.similar-methodology li:last-child {
+    margin-bottom: 0;
+}
+
+/* Results List */
+div.similar-panel div.similar-list {
+    flex: 1 1 0%;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px 12px calc(18px + env(safe-area-inset-bottom, 0px)) 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+div.similar-panel div.similar-empty {
+    padding: 20px 12px;
+    text-align: center;
+    font-size: 12px;
+    line-height: 1.45;
+    color: var(--font-color-primary);
+    opacity: 0.72;
+}
+
+div.similar-panel div.similar-error {
+    opacity: 0.9;
+}
+
+/* Individual Result Card (mirrors native div.phone-item styling) */
+div.similar-panel div.similar-card {
+    box-sizing: border-box;
+    padding: 9px 10px;
+    border-radius: 6px;
+    border: 1px solid var(--background-color-contrast-more);
+    background-color: var(--card-unselected-bg);
+    color: var(--card-unselected-text);
+    cursor: pointer;
+    transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+div.similar-panel div.similar-card:hover {
+    border-color: var(--accent-color);
+}
+
+/* Active / Plotted Card — matches native .phone-highlighted (#eaeaea bg, #18181b text across all 3 themes) */
+div.similar-panel div.similar-card.is-plotted {
+    background-color: var(--card-highlight-bg);
+    border-color: var(--card-highlight-text);
+    color: var(--card-highlight-text);
+    box-shadow: inset 3px 0 0 var(--card-highlight-text);
+}
+
+/* Card Top Row */
+div.similar-panel div.similar-card-top {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+div.similar-panel span.similar-rank {
+    flex: 0 0 auto;
+    font-size: 10px;
+    font-weight: 700;
+    min-width: 18px;
+    text-align: center;
+    opacity: 0.65;
+}
+
+div.similar-panel div.similar-name-block {
+    flex: 1 1 auto;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+div.similar-panel span.similar-brand {
+    font-size: 9.5px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.68;
+    line-height: 1.15;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+div.similar-panel span.similar-model {
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.25;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+div.similar-panel div.similar-card:hover span.similar-model {
+    text-decoration: underline;
+}
+
+/* Card Controls (Pin, Chevron, borderless + / × matching native sidebar) */
+div.similar-panel div.similar-card-controls {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    flex: 0 0 auto;
+}
+
+/* Pin buttons — exact visual match to native sidebar phone-item-pin / variant-pin */
+div.similar-panel button.similar-pin,
+div.similar-panel button.similar-variant-pin {
+    position: relative;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    transition: background-color 0.14s ease, opacity 0.14s ease;
+}
+
+div.similar-panel button.similar-pin::before,
+div.similar-panel button.similar-variant-pin::before {
+    content: "";
+    display: block;
+    width: 14px;
+    height: 14px;
+    background-color: var(--card-highlight-text);
+    opacity: 0.48;
+    mask: var(--icon-pin) center / 14px no-repeat;
+    -webkit-mask: var(--icon-pin) center / 14px no-repeat;
+    transition: opacity 0.14s ease, background-color 0.14s ease;
+    pointer-events: none;
+}
+
+/* Unplotted card variant tree pin uses card's normal foreground */
+div.similar-panel div.similar-card:not(.is-plotted) button.similar-variant-pin::before {
+    background-color: var(--font-color-primary);
+}
+
+div.similar-panel button.similar-pin:hover,
+div.similar-panel button.similar-variant-pin:hover {
+    background-color: rgba(0, 0, 0, 0.10);
+}
+
+div.similar-panel div.similar-card:not(.is-plotted) button.similar-variant-pin:hover {
+    background-color: rgba(128, 128, 128, 0.18);
+}
+
+div.similar-panel button.similar-pin:hover::before,
+div.similar-panel button.similar-variant-pin:hover::before {
+    opacity: 0.9;
+}
+
+div.similar-panel button.similar-pin.pinned,
+div.similar-panel button.similar-pin[data-pinned="true"],
+div.similar-panel button.similar-variant-pin.pinned,
+div.similar-panel button.similar-variant-pin[data-pinned="true"] {
+    background-color: var(--card-highlight-text);
+}
+
+div.similar-panel button.similar-pin.pinned::before,
+div.similar-panel button.similar-pin[data-pinned="true"]::before,
+div.similar-panel button.similar-variant-pin.pinned::before,
+div.similar-panel button.similar-variant-pin[data-pinned="true"]::before {
+    background-color: #ffffff;
+    opacity: 1;
+}
+
+/* Chevron — matches native svg.tree-chevron */
+div.similar-panel button.similar-chevron-btn {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background: transparent;
+    color: var(--card-unselected-text);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.78;
+    transition: background-color 0.14s ease, opacity 0.14s ease;
+}
+
+div.similar-panel div.similar-card.is-plotted button.similar-chevron-btn {
+    color: var(--card-highlight-text);
+}
+
+div.similar-panel button.similar-chevron-btn:hover {
+    background-color: rgba(128, 128, 128, 0.18);
+    opacity: 1;
+}
+
+div.similar-panel div.similar-card.is-plotted button.similar-chevron-btn:hover {
+    background-color: rgba(0, 0, 0, 0.10);
+}
+
+div.similar-panel svg.similar-chevron {
+    width: 16px;
+    height: 16px;
+    transition: transform 0.15s ease;
+}
+
+div.similar-panel button.similar-chevron-btn.tree-open svg.similar-chevron {
+    transform: rotate(180deg);
+}
+
+/* Borderless native-style + / × control */
+div.similar-panel button.similar-add-btn {
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: none;
+    border-radius: 5px;
+    background-color: transparent;
+    color: var(--card-unselected-text);
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.75;
+    transition: background-color 0.14s ease, opacity 0.14s ease, color 0.14s ease;
+}
+
+div.similar-panel button.similar-add-btn:hover {
+    background-color: rgba(128, 128, 128, 0.18);
+    opacity: 1;
+}
+
+div.similar-panel div.similar-card.is-plotted button.similar-add-btn {
+    color: var(--card-highlight-text);
+    opacity: 0.82;
+}
+
+div.similar-panel div.similar-card.is-plotted button.similar-add-btn:hover {
+    background-color: rgba(0, 0, 0, 0.12);
+    opacity: 1;
+}
+
+/* Overall Match Row */
+div.similar-panel div.similar-overall-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 7px;
+}
+
+div.similar-panel span.similar-overall-pill {
+    flex: 0 0 auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-size: 11px;
+    line-height: 1;
+    padding: 3px 7px;
+    border-radius: 4px;
+    background-color: var(--background-color-selected);
+    color: var(--font-color-selected);
+    font-variant-numeric: tabular-nums;
+}
+
+div.similar-panel div.similar-card.is-plotted span.similar-overall-pill {
+    background-color: rgba(24, 24, 27, 0.11);
+    color: var(--card-highlight-text);
+}
+
+div.similar-panel span.similar-sep {
+    opacity: 0.5;
+}
+
+div.similar-panel div.similar-bar-track {
+    flex: 1 1 auto;
+    height: 5px;
+    border-radius: 99px;
+    background-color: rgba(128, 128, 128, 0.28);
+    overflow: hidden;
+}
+
+div.similar-panel div.similar-bar-fill {
+    height: 100%;
+    border-radius: 99px;
+    background-color: var(--font-color-primary);
+    opacity: 0.85;
+}
+
+div.similar-panel div.similar-card.is-plotted div.similar-bar-track {
+    background-color: rgba(24, 24, 27, 0.18);
+}
+
+div.similar-panel div.similar-card.is-plotted div.similar-bar-fill {
+    background-color: var(--card-highlight-text);
+    opacity: 0.9;
+}
+
+/* Band Breakdown Row (Bass / Mids / Treble) */
+div.similar-panel div.similar-bands-row {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    margin-top: 7px;
+    padding-top: 6px;
+    border-top: 1px solid rgba(128, 128, 128, 0.22);
+}
+
+div.similar-panel div.similar-card.is-plotted div.similar-bands-row {
+    border-top-color: rgba(24, 24, 27, 0.16);
+}
+
+div.similar-panel div.similar-band-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 1px;
+    min-width: 0;
+}
+
+div.similar-panel span.similar-band-label {
+    font-size: 9px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.65;
+    line-height: 1.1;
+}
+
+div.similar-panel span.similar-band-val {
+    font-size: 10.5px;
+    line-height: 1.25;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+div.similar-panel span.similar-band-val em {
+    font-style: normal;
+    opacity: 0.72;
+    font-size: 9.5px;
+}
+
+/* Expandable Variant Tree inside Card (exact match to native .variant-tree in extra.css) */
+div.similar-panel div.similar-variant-tree {
+    margin-top: 8px;
+    padding: 5px 8px 6px 8px;
+    border-left: 3px solid var(--background-color-contrast-more);
+    border-radius: 4px;
+    background-color: var(--tree-bg-unselected);
+}
+
+div.similar-panel div.similar-card.is-plotted div.similar-variant-tree {
+    border-left-color: rgba(24, 24, 27, 0.35);
+    background-color: var(--tree-bg-selected);
+}
+
+div.similar-panel div.similar-variant-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    min-height: 26px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    font-size: 11px;
+    color: var(--font-color-primary);
+    cursor: pointer;
+}
+
+div.similar-panel div.similar-card.is-plotted div.similar-variant-item {
+    color: var(--tree-inactive-text);
+}
+
+div.similar-panel div.similar-variant-item:hover {
+    background-color: rgba(128, 128, 128, 0.14);
+}
+
+div.similar-panel div.similar-card.is-plotted div.similar-variant-item:hover {
+    background-color: rgba(0, 0, 0, 0.08);
+    color: var(--tree-active-text);
+}
+
+div.similar-panel div.similar-variant-item.variant-active span.similar-variant-name {
+    font-weight: 700;
+}
+
+div.similar-panel div.similar-card.is-plotted div.similar-variant-item.variant-active span.similar-variant-name {
+    color: var(--tree-active-text);
+}
+
+div.similar-panel span.similar-variant-name {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+div.similar-panel button.similar-variant-add {
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border: none;
+    border-radius: 4px;
+    background: transparent;
+    color: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.78;
+}
+
+div.similar-panel button.similar-variant-add:hover {
+    opacity: 1;
+    background-color: rgba(128, 128, 128, 0.22);
+}
+
+div.similar-panel div.similar-card.is-plotted button.similar-variant-add:hover {
+    background-color: rgba(0, 0, 0, 0.12);
+}
+
+/* Auto-dismissing disabled feedback toast */
+div.similar-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+    transform: translate(-50%, 10px);
+    z-index: 9999;
+    max-width: min(320px, calc(100vw - 32px));
+    padding: 9px 14px;
+    border-radius: 8px;
+    border: 1px solid var(--inspector-border, var(--background-color-contrast-more));
+    background-color: var(--inspector-bg, var(--background-color));
+    color: var(--inspector-text, var(--font-color-primary));
+    font-family: var(--font-primary);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.35;
+    text-align: center;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s ease, transform 0.18s ease;
+}
+
+div.similar-toast.is-visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+}
+
+/* Mobile compact density & touch-target polish */
+@media (max-width: 1000px) {
+    div.similar-panel div.similar-topbar {
+        padding: 4px 12px 2px 12px;
+    }
+
+    div.similar-panel div.similar-list {
+        padding: 5px 10px calc(20px + env(safe-area-inset-bottom, 0px)) 10px;
+        gap: 6px;
+    }
+
+    div.similar-panel div.similar-card {
+        padding: 7px 9px;
+    }
+
+    div.similar-panel div.similar-overall-row {
+        margin-top: 5px;
+    }
+
+    div.similar-panel div.similar-bands-row {
+        margin-top: 5px;
+        padding-top: 5px;
+    }
+
+    div.similar-panel button.similar-icon-btn {
+        width: 26px;
+        height: 26px;
+    }
+
+    div.similar-panel button.similar-chevron-btn,
+    div.similar-panel button.similar-add-btn,
+    div.similar-panel button.similar-pin {
+        width: 28px;
+        height: 28px;
+    }
+
+    div.similar-panel div.similar-variant-item {
+        min-height: 32px;
+        font-size: 12px;
+    }
+
+    div.similar-panel button.similar-variant-add,
+    div.similar-panel button.similar-variant-pin {
+        width: 28px;
+        height: 28px;
+    }
+}
