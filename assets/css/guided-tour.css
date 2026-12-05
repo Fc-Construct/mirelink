@@ -69,6 +69,11 @@ div.tools div.gt-tour-toolbar-slot {
   flex-shrink: 0;
 }
 
+div.tools div.theme-toolbar-slot ~ div.gt-tour-toolbar-slot {
+  margin-left: 0;
+  padding-left: 0;
+}
+
 div.tools div.gt-tour-toolbar-slot button#guideBtn {
   display: inline-flex;
   align-items: center;

@@ -119,7 +119,7 @@
         placement: "top",
         items: [
           { label: "Reference Views", text: "Switch between 10 dB downwards tilt and flat Fc-Construct DF-HRTF." },
-          { label: "Preference sliders", text: "Adjust Tilt, Bass, Treble, or Ear Gain and save custom presets." }
+          { label: "Preference sliders", text: "Click + to adjust Tilt, Bass, Treble, or Ear Gain and save custom views." }
         ]
       },
       {

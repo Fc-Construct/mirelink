@@ -18,7 +18,7 @@ function augmentInit() {
         article.augment {
             box-sizing: border-box;
 
-            width: calc(350px - 94px);
+            width: 100%;
             margin-top: -6px;
             margin-bottom: 6px;
             border: 1px solid var(--font-color-primary);

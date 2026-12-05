@@ -3085,77 +3085,67 @@ span.sponsor-banner-sub {
 }
 
 /* ============================================================================
-   Floating Theme Toggle Widget (Top-Right inside Graph, Excluded from Exports)
+   Toolbar Theme Toggle (Top-Right beside Guide, Visible on Desktop & Mobile)
    ============================================================================ */
-div.graph-svg-wrap > button#theme.floating-theme-toggle,
-div.graph-sizer > button#theme.floating-theme-toggle {
-    position: absolute;
-    top: 12px;
-    right: 20px;
-    z-index: 12;
+div.tools div.theme-toolbar-slot {
+    order: 98;
+    margin-left: auto;
+    padding: 0 6px 0 12px;
+    display: flex;
+    align-items: center;
+    flex-shrink: 0;
+}
 
-    width: 30px;
-    height: 30px;
+div.tools div.theme-toolbar-slot button#theme.toolbar-theme-toggle {
+    width: 36px;
+    height: 36px;
     padding: 0;
     margin: 0;
-    border-radius: 8px;
-    border: 1px solid var(--inspector-border, var(--background-color-contrast-more));
-    background-color: var(--inspector-bg, var(--background-color));
-    color: var(--inspector-text, var(--font-color-primary));
+    border-radius: 6px;
+    border: 1px solid var(--background-color-contrast-more);
+    background-color: var(--background-color);
+    color: var(--accent-color-contrast);
 
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    flex-shrink: 0;
     cursor: pointer;
     outline: none;
-    opacity: 0.72;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.16);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    transition: opacity 0.15s ease, background-color 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
+    transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.12s ease;
 }
 
-div.graph-svg-wrap > button#theme.floating-theme-toggle:hover,
-div.graph-svg-wrap > button#theme.floating-theme-toggle:focus-visible,
-div.graph-sizer > button#theme.floating-theme-toggle:hover,
-div.graph-sizer > button#theme.floating-theme-toggle:focus-visible {
-    opacity: 1;
+div.tools div.theme-toolbar-slot button#theme.toolbar-theme-toggle:hover,
+div.tools div.theme-toolbar-slot button#theme.toolbar-theme-toggle:focus-visible {
     border-color: var(--accent-color);
+    color: var(--font-color-primary);
 }
 
-div.graph-svg-wrap > button#theme.floating-theme-toggle:active,
-div.graph-sizer > button#theme.floating-theme-toggle:active {
-    transform: scale(0.94);
+div.tools div.theme-toolbar-slot button#theme.toolbar-theme-toggle:active {
+    transform: scale(0.95);
 }
 
-div.graph-svg-wrap > button#theme.floating-theme-toggle svg,
-div.graph-sizer > button#theme.floating-theme-toggle svg {
+div.tools div.theme-toolbar-slot button#theme.toolbar-theme-toggle svg {
     width: 16px;
     height: 16px;
     display: block;
     pointer-events: none;
 }
 
-body.theme-contrast div.graph-svg-wrap > button#theme.floating-theme-toggle,
-body.theme-contrast div.graph-sizer > button#theme.floating-theme-toggle {
-    opacity: 0.92;
-    box-shadow: none;
-}
-
-/* Yield pointer events cleanly only while Inspect/Calculate drag tools are active? Keep clickable! */
 @media (max-width: 1000px) {
-    div.graph-svg-wrap > button#theme.floating-theme-toggle,
-    div.graph-sizer > button#theme.floating-theme-toggle {
-        top: 6px;
-        right: 10px;
-        width: 28px;
-        height: 28px;
-        border-radius: 7px;
+    div.tools div.theme-toolbar-slot {
+        margin-left: 0;
+        padding: 0 10px 0 6px;
     }
 
-    div.graph-svg-wrap > button#theme.floating-theme-toggle svg,
-    div.graph-sizer > button#theme.floating-theme-toggle svg {
-        width: 15px;
-        height: 15px;
+    div.tools div.theme-toolbar-slot button#theme.toolbar-theme-toggle {
+        width: 30px;
+        height: 30px;
+        border-radius: 5px;
+    }
+
+    div.tools div.theme-toolbar-slot button#theme.toolbar-theme-toggle svg {
+        width: 14px;
+        height: 14px;
     }
 }

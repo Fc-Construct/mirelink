@@ -1255,6 +1255,36 @@ function renderTargetsUI() {
             return rc;
         });
 
+    // Persistent desktop state for the expandable Preference Adjustments drawer
+    if (typeof window._desktopPrefAdjOpen !== "boolean") {
+        window._desktopPrefAdjOpen = false;
+    }
+
+    function applyDesktopPrefAdjState() {
+        let prefPanel = d3.select("div.manage > div.customDF");
+        if (!prefPanel.empty()) {
+            prefPanel.classed("desktop-adj-open", !!window._desktopPrefAdjOpen);
+        }
+        let toggleBtn = refContainer.select("button.pref-adj-toggle");
+        if (!toggleBtn.empty()) {
+            let isOpen = !!window._desktopPrefAdjOpen;
+            toggleBtn
+                .classed("active", isOpen)
+                .attr("aria-expanded", isOpen ? "true" : "false")
+                .attr("title", isOpen ? "Close Preference Adjustments" : "Preference Adjustments (Tilt, Bass, Treble, Ear Gain)")
+                .text(isOpen ? "−" : "+");
+        }
+    }
+
+    function ensurePrimaryRefVisible() {
+        if (typeof activePhones !== "undefined" && typeof window.isPrimaryRefTarget === "function") {
+            let refP = activePhones.find(window.isPrimaryRefTarget);
+            if (refP && refP.hide && typeof toggleHide === "function") {
+                toggleHide(refP);
+            }
+        }
+    }
+
     // 1. Built-in presets (keyed join preserves DOM nodes)
     let refFiles = ["Fc-Construct DF-HRTF", "10 dB downwards tilt"];
     let defaultPills = refContainer.selectAll("div.target.custom-default-pill")
@@ -1271,6 +1301,7 @@ function renderTargetsUI() {
                 }
                 updateDispVals();
                 updateDF(boost, tilt, ear, treble);
+                ensurePrimaryRefVisible();
                 if (typeof window.trackTargetSelected === "function") {
                     window.trackTargetSelected(name, "preset");
                 }
@@ -1282,6 +1313,19 @@ function renderTargetsUI() {
         if (name === "10 dB downwards tilt") return state.isPresetTilt10 && !state.isLiveCustom && activeCustomViewId === null;
         return false;
     });
+
+    // 1b. Desktop "+" toggle button right after the built-in presets (custom views appear after it)
+    refContainer.selectAll("button.pref-adj-toggle")
+        .data([1])
+        .join(enter => enter.append("button")
+            .attr("type", "button")
+            .attr("class", "pref-adj-toggle")
+            .on("click", function() {
+                if (d3.event) d3.event.stopPropagation();
+                window._desktopPrefAdjOpen = !window._desktopPrefAdjOpen;
+                applyDesktopPrefAdjState();
+            }));
+    applyDesktopPrefAdjState();
 
     // 2. Saved CUSTOM presets (keyed by cv.id so click never destroys DOM nodes before dblclick)
     let savedPills = refContainer.selectAll("div.target.custom-saved-pill")
@@ -1342,6 +1386,7 @@ function renderTargetsUI() {
                 treble = cv.treble;
                 updateDispVals();
                 updateDF(boost, tilt, ear, treble);
+                ensurePrimaryRefVisible();
                 if (typeof window.trackTargetSelected === "function") {
                     window.trackTargetSelected(cv.name || "CUSTOM", "saved_custom");
                 }
@@ -1472,6 +1517,10 @@ function renderTargetsUI() {
         }
         d3Wrap.select("button.cv-save-plus").attr("title", "Save as " + name);
     });
+
+    if (typeof window.syncRefViewBarControls === "function") {
+        window.syncRefViewBarControls();
+    }
 }
 // Global in-memory text & parsed data cache for 0ms re-fetches
 const rawFileCache = new Map();
@@ -2384,6 +2433,9 @@ function setOffset(p, o) {
     p.offset = +o;
     if (baseline.p === p) { baseline = getBaseline(p); }
     updatePaths();
+    if (typeof window.syncRefViewBarControls === "function") {
+        window.syncRefViewBarControls();
+    }
 }
 let getOffset = p => p.offset + p.norm;
 

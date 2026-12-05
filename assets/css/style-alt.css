@@ -1,3 +1,6 @@
+:root {
+    --sidebar-w: clamp(320px, 20vw, 380px);
+}
 
 /*****
 Browser scrollbar styles *****/
@@ -277,7 +280,7 @@ section.parts-primary {
 }
 
 section.parts-secondary {
-    flex: 350px 0 0;
+    flex: var(--sidebar-w) 0 0;
     order: 1;
     
     box-sizing: border-box;
@@ -308,7 +311,7 @@ div.logo {
     align-items: center;
     
     box-sizing: border-box;
-    flex: 350px 0 0;
+    flex: var(--sidebar-w) 0 0;
     height: 48px;
     padding: 12px 0;
     overflow: hidden;
@@ -428,7 +431,7 @@ ul.header-links a.external:after {
 @media ( min-width: 1001px ) {
     body:not([embed-mode="true"]) div.graphtool {
         display: grid;
-        grid-template-columns: 350px minmax(0, 1fr);
+        grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
         grid-template-rows: auto minmax(0, 1fr);
     }
 
@@ -443,7 +446,7 @@ ul.header-links a.external:after {
         justify-content: flex-start;
         align-items: stretch;
         gap: 12px;
-        width: 350px;
+        width: var(--sidebar-w);
         height: auto;
         padding: 16px 14px;
         border-right: 1px solid var(--background-color-contrast-more);
@@ -490,7 +493,7 @@ ul.header-links a.external:after {
     body:not([embed-mode="true"]) section.parts-secondary {
         grid-column: 1;
         grid-row: 2;
-        width: 350px;
+        width: var(--sidebar-w);
         min-height: 0;
         height: 100%;
     }
@@ -501,6 +504,220 @@ ul.header-links a.external:after {
         min-width: 0;
         min-height: 0;
         height: 100%;
+    }
+
+    /* Reserve room below the graph for the unified Reference View bar + active curve rows */
+    body:not([embed-mode="true"]) section.parts-primary div.graph-sizer {
+        max-width: min(100%, calc((100dvh - 225px) * 1.8433));
+    }
+
+    /* Unified desktop Reference View bar:
+       Left: [● color dot] REFERENCE VIEW: [DF-HRTF] [10 dB tilt] [+] [Custom views...]
+       Right: [OFFSET 0] [Eye] [Pin] */
+    body:not([embed-mode="true"]) div.manage > div.targets {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        width: 100%;
+        min-height: 50px;
+        max-height: none;
+        padding: 7px 16px;
+        overflow: visible;
+        box-sizing: border-box;
+    }
+
+    body:not([embed-mode="true"]) div.manage > div.targets > div.ref-view-group {
+        display: flex;
+        align-items: center;
+        flex-wrap: wrap;
+        row-gap: 6px;
+        flex: 1 1 auto !important;
+        min-width: 0;
+    }
+
+    body:not([embed-mode="true"]) div.ref-view-group > div.ref-target-color {
+        order: 0;
+        display: inline-flex;
+        align-items: center;
+        margin-right: 12px;
+        flex-shrink: 0;
+    }
+
+    body:not([embed-mode="true"]) div.ref-view-group > div.ref-target-color > button {
+        box-sizing: border-box;
+        width: 16px;
+        height: 16px;
+        padding: 0;
+        margin: 0;
+        border: none;
+        border-radius: 8px;
+        outline: none;
+        cursor: pointer;
+    }
+
+    body:not([embed-mode="true"]) div.ref-view-group > div.targetLabel {
+        order: 1;
+    }
+
+    body:not([embed-mode="true"]) div.ref-view-group > div.custom-default-pill {
+        order: 2;
+    }
+
+    body:not([embed-mode="true"]) div.ref-view-group > button.pref-adj-toggle {
+        order: 3;
+        box-sizing: border-box;
+        width: 36px;
+        height: 36px;
+        margin: 0 0 0 6px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        background-color: var(--background-color);
+        border: 1px solid var(--background-color-contrast-more);
+        border-radius: 6px;
+        color: var(--accent-color-contrast);
+        font-family: var(--font-primary);
+        font-size: 16px;
+        font-weight: 600;
+        line-height: 1;
+        cursor: pointer;
+        outline: none;
+        transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    }
+
+    body:not([embed-mode="true"]) div.ref-view-group > button.pref-adj-toggle:hover,
+    body:not([embed-mode="true"]) div.ref-view-group > button.pref-adj-toggle:focus-visible {
+        border-color: var(--accent-color);
+        color: var(--font-color-primary);
+    }
+
+    body:not([embed-mode="true"]) div.ref-view-group > button.pref-adj-toggle.active {
+        background-color: var(--accent-color);
+        border-color: var(--accent-color);
+        color: var(--font-color-secondary);
+    }
+
+    body:not([embed-mode="true"]) div.ref-view-group > div.custom-saved-pill {
+        order: 4;
+        margin-left: 6px;
+    }
+
+    body:not([embed-mode="true"]) div.ref-view-group > div.custom-live-pill {
+        order: 5;
+        margin-left: 6px;
+    }
+
+    body:not([embed-mode="true"]) div.targets > div.ref-target-controls {
+        display: inline-flex;
+        align-items: center;
+        gap: 12px;
+        flex-shrink: 0;
+        margin-left: auto;
+    }
+
+    body:not([embed-mode="true"]) div.targets > div.ref-target-controls > div.ref-target-actions {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+
+    body:not([embed-mode="true"]) div.ref-target-actions .button {
+        position: relative;
+        box-sizing: border-box;
+        display: inline-flex;
+        justify-content: center;
+        align-items: center;
+        width: 36px;
+        height: 36px;
+        margin: 0;
+        cursor: pointer;
+        background: none !important;
+    }
+
+    body:not([embed-mode="true"]) div.ref-target-actions .button:before {
+        position: absolute;
+        top: 0;
+        left: 0;
+        content: '';
+        box-sizing: border-box;
+        display: block;
+        width: 36px;
+        height: 36px;
+        background-color: var(--background-color);
+        border: 1px solid var(--background-color-contrast);
+        border-radius: 6px;
+        pointer-events: none;
+    }
+
+    body:not([embed-mode="true"]) div.ref-target-actions .button:after {
+        position: absolute;
+        top: 0;
+        left: 0;
+        content: '';
+        box-sizing: border-box;
+        display: block;
+        width: 36px;
+        height: 36px;
+        background-color: var(--background-color-contrast-more);
+        pointer-events: none;
+    }
+
+    body:not([embed-mode="true"]) div.ref-target-actions .hideIcon svg,
+    body:not([embed-mode="true"]) div.ref-target-actions .button-pin svg {
+        display: none;
+    }
+
+    body:not([embed-mode="true"]) div.ref-target-actions .button.hideIcon:before {
+        background-color: var(--background-color);
+        border-color: transparent;
+    }
+
+    body:not([embed-mode="true"]) div.ref-target-actions .button.hideIcon:after {
+        mask: var(--icon-hide) center / 20px no-repeat;
+        -webkit-mask: var(--icon-hide) center / 20px no-repeat;
+        background-color: var(--font-color-primary);
+    }
+
+    body:not([embed-mode="true"]) div.ref-target-actions .button.hideIcon:not(.selected):after {
+        background-color: var(--background-color-contrast-more);
+        opacity: 0.5;
+    }
+
+    body:not([embed-mode="true"]) div.ref-target-actions .button-pin:after {
+        mask: var(--icon-pin) center / 20px no-repeat;
+        -webkit-mask: var(--icon-pin) center / 20px no-repeat;
+    }
+
+    body:not([embed-mode="true"]) div.ref-target-actions .button-pin[data-pinned="true"]:before,
+    body:not([embed-mode="true"]) div.ref-target-actions .button-pin.selected:before {
+        background-color: var(--background-color-contrast);
+        border-color: var(--background-color-contrast-more);
+    }
+
+    body:not([embed-mode="true"]) div.ref-target-actions .button-pin[data-pinned="true"]:after,
+    body:not([embed-mode="true"]) div.ref-target-actions .button-pin.selected:after {
+        background-color: var(--accent-color);
+    }
+
+    /* Collapse Preference Adjustments on desktop by default; opens cleanly left-aligned via "+" toggle */
+    body:not([embed-mode="true"]) div.manage > div.customDF {
+        display: none;
+    }
+
+    body:not([embed-mode="true"]) div.manage > div.customDF.desktop-adj-open {
+        display: flex;
+        align-items: center;
+        padding: 8px 16px 12px 16px;
+        max-height: none;
+        border-top: 1px solid var(--background-color-contrast);
+    }
+
+    /* Primary Reference View row is unified into div.targets on desktop (uploaded targets stay in table) */
+    body:not([embed-mode="true"]) tbody.curves > tr.tr-ref-primary {
+        display: none;
     }
 }
 
@@ -2491,7 +2708,7 @@ div.scroll > div.phone-item {
     justify-content: flex-start;
     align-items: center;
     
-    width: calc(350px - 94px);
+    width: 100%;
     padding: 0;
     
     border-right: none;
@@ -3909,51 +4126,7 @@ tbody.curves > tr > td.row-actions .button-pin.selected:after {
     background-color: var(--accent-color);
 }
 
-/* Move phones list to two columns for wide browsers */
-@media ( min-width: 1500px) and ( min-aspect-ratio: 2/1 ) {
-    body:not([embed-mode="true"]) div.graphtool {
-        grid-template-columns: 600px minmax(0, 1fr);
-    }
-
-    body:not([embed-mode="true"]) header.header,
-    body:not([embed-mode="true"]) section.parts-secondary {
-        width: 600px;
-    }
-
-    section.parts-secondary {
-        flex: 600px 0 0;
-    }
-    
-    div.select > div.selector-panel > div.scroll-container {
-        display: flex;
-        max-height: 100%;
-    }
-    
-    div.scrollOuter {
-        position: relative;
-        
-        display: flex;
-        
-        flex: 50% 1 1;
-        height: calc(100% - 52px);
-    }
-    
-    div.scroll {
-        position: relative;
-        
-        flex: 50% 1 1;
-    }
-    
-    div.scrollOuter[data-list="brands"]:before,
-    div.scrollOuter[data-list="models"]:before {
-        display: none;
-    }
-    
-    div[data-selected="brands"] div.scroll#phones {
-        transform: none;
-        transition: none;
-    }
-}
+/* Desktop sidebar consistently uses the overlapping Brands -> Models drill-down drawer */
 
 /* Legacy 500px table flex-wrap rules removed; handled cleanly by < 1000px card layout */
 
@@ -4135,6 +4308,11 @@ tbody.curves > tr > td.row-actions .button-pin.selected:after {
         background-color: var(--background-color);
         border-bottom: none;
         transition: all 0.2s ease;
+    }
+    div.ref-target-color,
+    button.pref-adj-toggle,
+    div.ref-target-controls {
+        display: none !important;
     }
     div.targets.mobile-tray-open {
         display: flex !important;

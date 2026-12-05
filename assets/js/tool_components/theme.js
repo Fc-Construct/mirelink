@@ -70,41 +70,36 @@
 
     window.themeChooser = themeChooser;
 
-    function mountFloatingThemeToggle() {
+    function mountToolbarThemeToggle() {
         if (typeof themingEnabled === "undefined" || !themingEnabled) return;
         if (document.querySelector("button#theme")) {
             themeChooser();
             return;
         }
 
-        const host = document.querySelector("div.graph-svg-wrap")
-            || document.querySelector("div.graph-sizer")
-            || document.querySelector("div.miscTools");
-        if (!host) return;
+        const toolsBar = document.querySelector("div.tools");
+        if (!toolsBar) return;
+
+        const slot = document.createElement("div");
+        slot.className = "theme-toolbar-slot";
 
         const themeButton = document.createElement("button");
         themeButton.id = "theme";
         themeButton.type = "button";
-        themeButton.className = "floating-theme-toggle";
+        themeButton.className = "toolbar-theme-toggle";
 
         const initPref = localStorage.getItem("theme-pref") || "theme-dark";
         applyThemeButtonVisual(themeButton, initPref);
-
-        // Stop pointer events from bubbling into graph pan/inspect/EQ handlers
-        ["mousedown", "pointerdown", "touchstart", "dblclick"].forEach(evtName => {
-            themeButton.addEventListener(evtName, function (e) {
-                e.stopPropagation();
-            });
-        });
 
         themeButton.addEventListener("click", function (e) {
             e.stopPropagation();
             themeChooser("change");
         });
 
-        host.appendChild(themeButton);
+        slot.appendChild(themeButton);
+        toolsBar.appendChild(slot);
         themeChooser();
     }
 
-    mountFloatingThemeToggle();
+    mountToolbarThemeToggle();
 })();

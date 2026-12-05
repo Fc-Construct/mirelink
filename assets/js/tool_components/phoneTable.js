@@ -32,7 +32,15 @@ function syncPinUI(p) {
     if (!p.isTarget && treeBase && treeBase.fileNames && treeBase.fileNames.length > 1 && treeBase.treeOpen && typeof renderVariantTree === "function") {
         renderVariantTree(treeBase);
     }
+    if (typeof window.syncRefViewBarControls === "function") {
+        window.syncRefViewBarControls();
+    }
 }
+
+function isPrimaryRefTarget(p) {
+    return !!(p && p.isTarget && (p.phone === "Custom Tilt" || (typeof tiltableTargets !== "undefined" && tiltableTargets.includes(p.dispName))));
+}
+window.isPrimaryRefTarget = isPrimaryRefTarget;
 
 function togglePhonePin(p) {
     if (!p) return;
@@ -120,6 +128,9 @@ function toggleHide(p) {
     if (typeof window.syncGraphHeader === "function") {
         window.syncGraphHeader();
     }
+    if (typeof window.syncRefViewBarControls === "function") {
+        window.syncRefViewBarControls();
+    }
 }
 
 
@@ -181,7 +192,7 @@ function updatePhoneTable() {
 
     let f = c.enter().append("tr")
         .attr("data-filename", p=>p.fileName)
-        .attr("class", p => p.isTarget ? "tr-target" : "tr-headphone card-expanded"),
+        .attr("class", p => p.isTarget ? (isPrimaryRefTarget(p) ? "tr-target tr-ref-primary" : "tr-target") : "tr-headphone card-expanded"),
         td = () => f.append("td");
     f.style("color", p => p && !p.isTarget ? getDivColor(p.id, true, p.hexColor, p) : null);
 
@@ -377,8 +388,100 @@ function updatePhoneTable() {
         .attr("data-pinned", p => p && p.pin ? "true" : "false")
         .attr("title", p => p && p.pin ? "Unpin graph" : "Pin graph");
 
+    table.selectAll("tr").classed("tr-ref-primary", p => isPrimaryRefTarget(p));
     syncPhoneTableColors();
+    syncRefViewBarControls();
 }
+
+function syncRefViewBarControls() {
+    if (typeof d3 === "undefined") return;
+    let targetsEl = d3.select("div.targets");
+    let refGroup = targetsEl.select("div.ref-view-group");
+    if (targetsEl.empty() || refGroup.empty()) return;
+
+    let primaryRef = (typeof activePhones !== "undefined")
+        ? activePhones.find(isPrimaryRefTarget)
+        : null;
+    let refData = primaryRef ? [primaryRef] : [];
+
+    // 1. Left color/line-style dot (aligns vertically with curve dots in table below)
+    let colorWrap = refGroup.selectAll("div.ref-target-color")
+        .data(refData, p => p.fileName)
+        .join(enter => {
+            let wrap = enter.append("div").attr("class", "ref-target-color");
+            wrap.append("button")
+                .attr("type", "button")
+                .attr("title", "Customize Reference View color & line style")
+                .call(makeColorPicker);
+            return wrap;
+        });
+
+    colorWrap.select("button")
+        .style("background-color", p => {
+            if (!p) return null;
+            if (typeof targetColorCustom !== "undefined" && targetColorCustom) {
+                return targetColorCustom;
+            }
+            return getColor_AC({ p: p }).toString();
+        });
+
+    // 2. Right-aligned controls: OFFSET + Eye (hide/show) + Pin
+    let controlsWrap = targetsEl.selectAll("div.ref-target-controls")
+        .data(refData, p => p.fileName)
+        .join(enter => {
+            let wrap = enter.append("div").attr("class", "ref-target-controls");
+
+            let offsetPill = wrap.append("div")
+                .attr("class", "offset-pill")
+                .attr("title", "Offset: Add or subtract dB on the graph");
+            offsetPill.append("span").attr("class", "offset-pill-label").text("OFFSET");
+            offsetPill.append("input")
+                .attrs({ type: "number", step: "any", value: 0 })
+                .attr("placeholder", "0")
+                .attr("title", "Offset: Add or subtract dB on the graph")
+                .on("change input", function(p) {
+                    setOffset(p, +this.value);
+                });
+
+            let actions = wrap.append("div").attr("class", "ref-target-actions");
+            actions.append("span")
+                .attr("class", "button hideIcon")
+                .html("<svg viewBox='-2.5 0 19 12'><use xlink:href='#hide-icon'></use></svg>")
+                .on("click", function(p) {
+                    toggleHide(p);
+                });
+            actions.append("span")
+                .attr("class", "button button-pin")
+                .html("<svg viewBox='-135 -100 270 200'><use xlink:href='#pin-icon'></use></svg>")
+                .on("click", function(p) {
+                    togglePhonePin(p);
+                });
+
+            return wrap;
+        });
+
+    if (primaryRef) {
+        let offsetInput = controlsWrap.select(".offset-pill input").node();
+        if (offsetInput && document.activeElement !== offsetInput) {
+            offsetInput.value = primaryRef.offset || 0;
+        }
+        // Keep hidden mobile target row's offset input synced too
+        if (typeof table !== "undefined") {
+            let mobileInput = table.selectAll("tr.tr-ref-primary .offset-pill input").node();
+            if (mobileInput && document.activeElement !== mobileInput) {
+                mobileInput.value = primaryRef.offset || 0;
+            }
+        }
+        controlsWrap.select(".hideIcon")
+            .classed("selected", !primaryRef.hide)
+            .attr("title", primaryRef.hide ? "Show reference curve" : "Hide reference curve");
+        controlsWrap.select(".button-pin")
+            .classed("selected", !!primaryRef.pin)
+            .attr("data-pinned", primaryRef.pin ? "true" : "false")
+            .attr("title", primaryRef.pin ? "Unpin reference curve" : "Pin reference curve");
+    }
+}
+window.syncRefViewBarControls = syncRefViewBarControls;
 
 function syncPhoneTableColors() {
     if (typeof table === "undefined") return;
@@ -399,6 +502,7 @@ function syncPhoneTableColors() {
     modelRows.select(".remove")
         .style("background-image", colorBar)
         .select("svg").call(cpCircles);
+    syncRefViewBarControls();
 }
 window.syncPhoneTableColors = syncPhoneTableColors;
 
