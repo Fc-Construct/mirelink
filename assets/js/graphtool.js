@@ -5022,6 +5022,104 @@ function initMobileGraphTopSync() {
 }
 initMobileGraphTopSync();
 
+// Desktop-only bottom horizontal splitter to resize the live graph proportionally
+// (does not affect 4K Save/Screenshot exports, which always render from the 800x434 SVG viewBox)
+function initDesktopGraphResizer() {
+    let partsPrimary = document.querySelector("section.parts-primary");
+    let graphBox = document.querySelector("div.graphBox");
+    let svgWrap = document.querySelector("div.graph-svg-wrap");
+    if (!partsPrimary || !graphBox || !svgWrap) return;
+    if (graphBox.querySelector(".graph-resize-bar")) return;
+
+    const GRAPH_ASPECT = 800 / 434;
+    const MIN_SVG_H = 220;
+
+    let bar = document.createElement("div");
+    bar.className = "graph-resize-bar";
+    bar.setAttribute("role", "separator");
+    bar.setAttribute("aria-orientation", "horizontal");
+    bar.setAttribute("aria-label", "Resize graph height");
+    bar.setAttribute("title", "Drag to resize graph • Double-click to reset");
+    bar.tabIndex = 0;
+    graphBox.appendChild(bar);
+
+    let dragging = false;
+    let startY = 0;
+    let startSvgH = 0;
+    let maxSvgH = 0;
+
+    function getMaxSvgHeight() {
+        let availW = graphBox.clientWidth || window.innerWidth;
+        let byWidth = availW / GRAPH_ASPECT;
+        let byViewport = Math.max(MIN_SVG_H, window.innerHeight - 105);
+        return Math.max(MIN_SVG_H, Math.min(byWidth, byViewport));
+    }
+
+    function applyHeight(h) {
+        let clamped = Math.min(getMaxSvgHeight(), Math.max(MIN_SVG_H, h));
+        let maxW = Math.round(clamped * GRAPH_ASPECT);
+        partsPrimary.style.setProperty("--graph-custom-max-w", maxW + "px");
+    }
+
+    function resetSize() {
+        partsPrimary.style.removeProperty("--graph-custom-max-w");
+        window.dispatchEvent(new Event("resize"));
+    }
+
+    bar.addEventListener("pointerdown", function (e) {
+        if (window.innerWidth <= 1000 || document.body.getAttribute("embed-mode") === "true") return;
+        if (e.button !== 0) return;
+        e.preventDefault();
+        dragging = true;
+        startY = e.clientY;
+        startSvgH = svgWrap.getBoundingClientRect().height;
+        maxSvgH = getMaxSvgHeight();
+        bar.classList.add("is-dragging");
+        document.body.classList.add("is-resizing-graph");
+        try { bar.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    bar.addEventListener("pointermove", function (e) {
+        if (!dragging) return;
+        let nextH = Math.min(maxSvgH, Math.max(MIN_SVG_H, startSvgH + (e.clientY - startY)));
+        let maxW = Math.round(nextH * GRAPH_ASPECT);
+        partsPrimary.style.setProperty("--graph-custom-max-w", maxW + "px");
+    });
+
+    function endDrag(e) {
+        if (!dragging) return;
+        dragging = false;
+        bar.classList.remove("is-dragging");
+        document.body.classList.remove("is-resizing-graph");
+        if (e && e.pointerId !== undefined) {
+            try { bar.releasePointerCapture(e.pointerId); } catch (_) {}
+        }
+        window.dispatchEvent(new Event("resize"));
+    }
+
+    bar.addEventListener("pointerup", endDrag);
+    bar.addEventListener("pointercancel", endDrag);
+
+    bar.addEventListener("dblclick", function (e) {
+        e.preventDefault();
+        resetSize();
+    });
+
+    bar.addEventListener("keydown", function (e) {
+        if (window.innerWidth <= 1000) return;
+        if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+            e.preventDefault();
+            let curH = svgWrap.getBoundingClientRect().height;
+            applyHeight(curH + (e.key === "ArrowDown" ? 40 : -40));
+            window.dispatchEvent(new Event("resize"));
+        } else if (e.key === "Enter" || e.key === "0") {
+            e.preventDefault();
+            resetSize();
+        }
+    });
+}
+initDesktopGraphResizer();
+
 // Blur focus from inputs on submit
 function blurFocus() {
     let inputFields = document.querySelectorAll("input"),

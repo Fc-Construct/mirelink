@@ -113,14 +113,18 @@ let channelbox_x = c => c?-86:-36,
 let colorBar = p=>'url(\'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 5 8"><path d="M0 8v-8h1c0.05 1.5,-0.3 3,-0.16 5s0.1 2,0.15 3z" fill="'+getBgColor(p)+'"/></svg>\')';
 
 function toggleHide(p) {
-    let h = p.hide;
+    if (!p) return;
+    let wasHidden = !!p.hide;
+    p.hide = !wasHidden;
+    let isVisible = !p.hide;
     let t = table.selectAll("tr").filter(q=>q===p);
-    t.select(".keyLine").on("click", h?null:toggleHide)
-        .selectAll("path,.imbalance").attr("opacity", h?null:0.5);
-    t.select(".hideIcon").classed("selected", !h);
+    t.select(".keyLine").on("click", isVisible ? null : toggleHide)
+        .selectAll("path,.imbalance").attr("opacity", isVisible ? null : 0.5);
+    t.select(".hideIcon")
+        .classed("selected", isVisible)
+        .attr("title", isVisible ? "Hide graph" : "Show graph");
     gpath.selectAll("path").filter(c=>c.p===p)
-        .attr("opacity", h?null:0);
-    p.hide = !h;
+        .attr("opacity", isVisible ? null : 0);
     if (labelsShown) {
         clearLabels();
         drawLabels();
@@ -388,9 +392,19 @@ function updatePhoneTable() {
         .attr("data-pinned", p => p && p.pin ? "true" : "false")
         .attr("title", p => p && p.pin ? "Unpin graph" : "Pin graph");
 
+    table.selectAll("tr").select(".hideIcon")
+        .classed("selected", p => !(p && p.hide))
+        .attr("title", p => (p && p.hide) ? "Show graph" : "Hide graph");
+
     table.selectAll("tr").classed("tr-ref-primary", p => isPrimaryRefTarget(p));
     syncPhoneTableColors();
     syncRefViewBarControls();
+}
+
+function getLivePrimaryRefTarget() {
+    return (typeof activePhones !== "undefined")
+        ? activePhones.find(isPrimaryRefTarget) || null
+        : null;
 }
 
 function syncRefViewBarControls() {
@@ -399,9 +413,7 @@ function syncRefViewBarControls() {
     let refGroup = targetsEl.select("div.ref-view-group");
     if (targetsEl.empty() || refGroup.empty()) return;
 
-    let primaryRef = (typeof activePhones !== "undefined")
-        ? activePhones.find(isPrimaryRefTarget)
-        : null;
+    let primaryRef = getLivePrimaryRefTarget();
     let refData = primaryRef ? [primaryRef] : [];
 
     // 1. Left color/line-style dot (aligns vertically with curve dots in table below)
@@ -416,14 +428,17 @@ function syncRefViewBarControls() {
             return wrap;
         });
 
-    colorWrap.select("button")
-        .style("background-color", p => {
-            if (!p) return null;
-            if (typeof targetColorCustom !== "undefined" && targetColorCustom) {
-                return targetColorCustom;
-            }
-            return getColor_AC({ p: p }).toString();
-        });
+    if (primaryRef) {
+        colorWrap.select("button")
+            .datum(primaryRef)
+            .style("background-color", p => {
+                if (!p) return null;
+                if (typeof targetColorCustom !== "undefined" && targetColorCustom) {
+                    return targetColorCustom;
+                }
+                return getColor_AC({ p: p }).toString();
+            });
+    }
 
     // 2. Right-aligned controls: OFFSET + Eye (hide/show) + Pin
     let controlsWrap = targetsEl.selectAll("div.ref-target-controls")
@@ -439,22 +454,25 @@ function syncRefViewBarControls() {
                 .attrs({ type: "number", step: "any", value: 0 })
                 .attr("placeholder", "0")
                 .attr("title", "Offset: Add or subtract dB on the graph")
-                .on("change input", function(p) {
-                    setOffset(p, +this.value);
+                .on("change input", function() {
+                    let liveRef = getLivePrimaryRefTarget();
+                    if (liveRef) setOffset(liveRef, +this.value);
                 });
 
             let actions = wrap.append("div").attr("class", "ref-target-actions");
             actions.append("span")
                 .attr("class", "button hideIcon")
                 .html("<svg viewBox='-2.5 0 19 12'><use xlink:href='#hide-icon'></use></svg>")
-                .on("click", function(p) {
-                    toggleHide(p);
+                .on("click", function() {
+                    let liveRef = getLivePrimaryRefTarget();
+                    if (liveRef) toggleHide(liveRef);
                 });
             actions.append("span")
                 .attr("class", "button button-pin")
                 .html("<svg viewBox='-135 -100 270 200'><use xlink:href='#pin-icon'></use></svg>")
-                .on("click", function(p) {
-                    togglePhonePin(p);
+                .on("click", function() {
+                    let liveRef = getLivePrimaryRefTarget();
+                    if (liveRef) togglePhonePin(liveRef);
                 });
 
             return wrap;
@@ -473,9 +491,11 @@ function syncRefViewBarControls() {
             }
         }
         controlsWrap.select(".hideIcon")
+            .datum(primaryRef)
             .classed("selected", !primaryRef.hide)
             .attr("title", primaryRef.hide ? "Show reference curve" : "Hide reference curve");
         controlsWrap.select(".button-pin")
+            .datum(primaryRef)
             .classed("selected", !!primaryRef.pin)
             .attr("data-pinned", primaryRef.pin ? "true" : "false")
             .attr("title", primaryRef.pin ? "Unpin reference curve" : "Pin reference curve");
