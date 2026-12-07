@@ -142,7 +142,7 @@ function addExtra() {
 
     // Audio context & EQ demo state (hoisted early so fileAudio & filter callbacks can reference safely)
     let pinkNoiseAudio, pinkNoiseSource, scarletFireAudio, scarletFireSource,
-        uploadedAudio, uploadedSource, uploadedObjectURL, currentAudio, currentSource,
+        uploadedAudio, uploadedSource, uploadedObjectURL, uploadedFile, currentAudio, currentSource,
         demoAudio, demoSource;
     let toneGenActive = false;
     let isPlayingAudio = false;
@@ -247,6 +247,26 @@ function addExtra() {
             }
             if (typeof window.toggleMusicPlayer === "function") {
                 window.toggleMusicPlayer();
+            }
+        });
+    }
+
+    const sendDemoToStemsBtn = document.getElementById("send-demo-to-stems");
+    if (sendDemoToStemsBtn) {
+        sendDemoToStemsBtn.addEventListener("click", () => {
+            if (window.matchMedia && window.matchMedia("(max-width: 1000px)").matches) {
+                if (typeof showGraphNotice === "function") {
+                    showGraphNotice("FOH Stem Mixer works on desktop only.");
+                }
+                return;
+            }
+            const trackInfo = window.mireAudioBridge && typeof window.mireAudioBridge.getDemoTrackSource === "function"
+                ? window.mireAudioBridge.getDemoTrackSource()
+                : null;
+            if (trackInfo && typeof window.openStemMixerWithTrack === "function") {
+                window.openStemMixerWithTrack(trackInfo);
+            } else if (typeof window.toggleStemMixer === "function") {
+                window.toggleStemMixer();
             }
         });
     }
@@ -3784,7 +3804,7 @@ function addExtra() {
         if (toneGenActive && toneGeneratorOsc) {
             try { toneGeneratorOsc.stop(); } catch (_) {}
             toneGeneratorOsc = null;
-        } else if (currentAudio) {
+        } else if (currentAudio && typeof currentAudio.pause === "function") {
             currentAudio.pause();
             currentAudio.currentTime = 0;
         }
@@ -3798,6 +3818,7 @@ function addExtra() {
             playBtn.innerHTML = SVG_ICON.play;
         }
 
+        uploadedFile = file;
         uploadedObjectURL = URL.createObjectURL(file);
         uploadedAudio = new Audio(uploadedObjectURL);
         uploadedSource = audioContext.createMediaElementSource(uploadedAudio);
@@ -3930,7 +3951,7 @@ function addExtra() {
             if (toneGenActive && toneGeneratorOsc) {
                 try { currentSource.stop(); } catch (_) {}
                 toneGeneratorOsc = null;
-            } else if (currentAudio) {
+            } else if (currentAudio && typeof currentAudio.pause === "function") {
                 currentAudio.pause();
                 currentAudio.currentTime = 0;
             }
@@ -4006,7 +4027,29 @@ function addExtra() {
         window.mireAudioBridge = {
             getAudioContext: () => audioContext,
             createMediaSource: (audioEl) => audioContext.createMediaElementSource(audioEl),
+            getDemoTrackSource: (preferredVal) => {
+                const sel = preferredVal || (eqTrack ? eqTrack.value : "");
+                if (sel === "custom-eq-track") {
+                    if (!uploadedFile) return null;
+                    const cleanTitle = (uploadedFile.name || "Uploaded Song").replace(/\.[^/.]+$/, "") || "Uploaded Song";
+                    return { file: uploadedFile, title: cleanTitle, sourceLabel: "EQ Demo" };
+                }
+                if (sel === "scarlet") {
+                    return {
+                        url: "assets/audio/Scarlet_Fire-Otis_McDonald.mp3",
+                        title: "Scarlet Fire",
+                        artist: "Otis McDonald",
+                        sourceLabel: "EQ Demo"
+                    };
+                }
+                return null;
+            },
             claimExternalAudio: (audioEl, sourceNode, onYield) => {
+                if (currentAudio !== audioEl && typeof externalYieldCallback === "function") {
+                    const prevYield = externalYieldCallback;
+                    externalYieldCallback = null;
+                    try { prevYield(); } catch (_) {}
+                }
                 if (toneGenActive && toneGeneratorOsc) {
                     try { toneGeneratorOsc.stop(); } catch (_) {}
                     toneGeneratorOsc = null;

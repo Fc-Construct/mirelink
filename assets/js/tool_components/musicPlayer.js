@@ -36,7 +36,8 @@
         gear: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94 0-.31-.02-.63-.06-.94l2.03-1.58c.18-.14.23-.41.12-.61l-1.92-3.32c-.12-.22-.37-.29-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54c-.04-.24-.24-.41-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94l-2.03 1.58c-.18.14-.23.41-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z"/></svg>',
         minimize: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M5 18h14v2H5z"/></svg>',
         expand: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M4 4h16v16H4V4zm2 4v10h12V8H6z"/></svg>',
-        close: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.71L12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.29 19.71 2.88 18.3 9.17 12 2.88 5.71 4.29 4.3l6.3 6.29 6.29-6.3z"/></svg>'
+        close: '<svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M18.3 5.71L12 12l6.3 6.29-1.41 1.42L10.59 13.4 4.29 19.71 2.88 18.3 9.17 12 2.88 5.71 4.29 4.3l6.3 6.29 6.29-6.3z"/></svg>',
+        stems: '<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M3 17v2h6v-2H3zM3 5v2h10V5H3zm10 16v-2h8v-2h-8v-2h-2v6h2zM7 9v2H3v2h4v2h2V9H7zm14 4v-2H11v2h10zm-6-4h2V7h4V5h-4V3h-2v6z"/></svg>'
     };
 
     const COLUMN_DEFS = {
@@ -2471,6 +2472,7 @@
                     </div>
                     <div class="mp-header-actions">
                         <button type="button" class="mp-btn mp-reconnect-btn hidden" title="Restore read access or re-link saved tracks">Reconnect</button>
+                        <button type="button" class="mp-btn mp-send-stems-btn" title="Send active track to FOH Stem Mixer">${SVG.stems}<span>Stems</span></button>
                         <button type="button" class="mp-btn mp-add-files-btn" title="Add local audio files">+ Files</button>
                         <button type="button" class="mp-btn mp-add-folder-btn" title="Scan a local music folder">+ Folder</button>
                         <button type="button" class="mp-icon-btn mp-info-btn" aria-expanded="false" title="Persistence & browser info">ⓘ</button>
@@ -2597,6 +2599,7 @@
             header: rootEl.querySelector(".mp-header"),
             miniTop: rootEl.querySelector(".mp-mini-top"),
             reconnectBtn: rootEl.querySelector(".mp-reconnect-btn"),
+            sendStemsBtn: rootEl.querySelector(".mp-send-stems-btn"),
             addFilesBtn: rootEl.querySelector(".mp-add-files-btn"),
             addFolderBtn: rootEl.querySelector(".mp-add-folder-btn"),
             infoBtn: rootEl.querySelector(".mp-info-btn"),
@@ -2833,6 +2836,35 @@
         dom.expandBtn.addEventListener("click", () => setMode("expanded"));
         dom.closeBtn.addEventListener("click", () => setMode("closed"));
         dom.miniCloseBtn.addEventListener("click", () => setMode("closed"));
+
+        rootEl.addEventListener("mousedown", () => {
+            const sm = document.getElementById("mire-stem-mixer");
+            const smZ = sm ? parseInt(window.getComputedStyle(sm).zIndex, 10) || 1210 : 1200;
+            rootEl.style.zIndex = String(Math.max(1200, smZ + 1));
+        });
+
+        if (dom.sendStemsBtn) {
+            dom.sendStemsBtn.addEventListener("click", async () => {
+                if (typeof window.openStemMixerWithTrack !== "function") return;
+                const trk = tracks.find(t => t.id === currentTrackId) || getVisibleTracks()[0];
+                if (!trk) {
+                    window.openStemMixer?.("expanded");
+                    notify("Add or play a track first, or drop a file into the FOH Stem Mixer.");
+                    return;
+                }
+                const file = await resolveTrackFile(trk);
+                if (!file) {
+                    notify("Local file access needed. Click Reconnect first to send this track to Stem Mixer.");
+                    return;
+                }
+                window.openStemMixerWithTrack({
+                    file,
+                    title: trk.title || trk.fileName || "Untitled Track",
+                    artist: trk.artist || "",
+                    sourceLabel: "Music Player"
+                });
+            });
+        }
 
         dom.prefBtn.addEventListener("click", (e) => {
             e.stopPropagation();

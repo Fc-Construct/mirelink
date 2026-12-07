@@ -22,7 +22,7 @@ If you're already familiar with Squiglink, here's the short list of the key upda
 * **[Find Similar matcher](#how-find-similar-works):** Ranks the Top 5 closest headphones in the database for any single plotted curve, EQ, upload, or target using a 60/18/22 perceptual sub-band match.
 * **[Calculate band tool, locked Inspect & Spread shading](#analysis-tools):** Drag any frequency range for `Δ L/R`, `Δ Models`, and `Δ vs. Ref`, keep Inspect labels from swapping when curves cross, and overlay min–max seating variance.
 * **[On-graph Annotate tool](#graph-annotate-annotatejs):** Desktop-only floating markup bar for drawing freehand notes, Rough.js arrows and circles, translucent highlight boxes, and resizable text directly on the graph so they export cleanly at 4K.
-* **[Overhauled Parametric EQ, live FFT & local Music Player](#parametric-eq-live-fft--music-player):** 8–20 band PEQ with draggable graph nodes, K-weighted loudness-matched Bypass, additive L/R trims, a real-time 16384-point FFT underlay, and a floating local music player routed straight through the EQ.
+* **[Overhauled Parametric EQ, live FFT, Music Player & FOH Stem Mixer](#parametric-eq-live-fft-music-player--foh-stem-mixer):** 8–20 band PEQ with draggable graph nodes, K-weighted loudness-matched Bypass, additive L/R trims, a real-time 16384-point FFT underlay, a floating local music player, and an on-device AI 4/6-stem FOH console routed straight through the EQ.
 * **[Zero-404 background pre-loading & Quick Guide](#data-pipeline-quick-guide--dev-setup):** Static file inventory with idle background caching so switching models is instant, plus a standalone walkthrough and keyboard shortcuts.
 
 ---
@@ -119,8 +119,8 @@ Desktop-only (`> 1000px`) standalone markup tool (`annotate.js`, `annotate.css`,
 
 ---
 
-### Parametric EQ, Live FFT & Music Player
-Stock Squiglink's equalizer is a basic table with simple track demo playback and AutoEQ. MIRElink turns it into an interactive stereo PEQ workspace with on-graph node editing, loudness-matched A/B testing, a real-time FFT, and a full local music player.
+### Parametric EQ, Live FFT, Music Player & FOH Stem Mixer
+Stock Squiglink's equalizer is a basic table with simple track demo playback and AutoEQ. MIRElink turns it into an interactive stereo PEQ workspace with on-graph node editing, loudness-matched A/B testing, a real-time FFT, a full local music player, and an on-device AI stem mixer for practicing EQ on isolated instruments.
 
 #### Parametric EQ & Auto-Saving Presets (`eqPanel.js`, `equalizer.js`)
 * Starts with 8 default bands (`60 Hz LSQ Q=0.71`, `200 / 500 / 1000 / 3000 / 6000 / 8000 Hz PK Q=1.0`, `10000 Hz HSQ Q=0.71`, `0.1 dB` gain steps) evaluated as `48 kHz` RBJ biquads, expandable up to `20` bands. AutoEQ is intentionally disabled because coupler-style auto-fitting doesn't fit open-canal MIRE data.
@@ -138,6 +138,15 @@ Desktop-only (`> 1000px`) floating player (full library view + collapsed mini ba
 * Parses `ID3v1/ID3v2`, `FLAC` Vorbis comments, `OGG/Opus`, `MP4/M4A`, `WAV`, and `AIFF` headers directly in the browser for search, playlists, and resizable/reorderable columns.
 * Cover art is never pre-cached across the track list; it's read only for the currently playing track and its `ObjectURL` is revoked immediately when switching or stopping.
 
+#### FOH Stem Mixer (`stem_mixer/`)
+Desktop-only (`> 1000px`) standalone floating console organized as native ES modules (`assets/js/tool_components/stem_mixer/` + `assets/css/stem-mixer.css`). Launched from the **Stems** button beside EQ Demo or inside the Music Player header (or via direct file drop), it bridges the active track and routes its summed master bus through `window.mireAudioBridge` so isolated instruments flow live into MIRElink's PEQ, Auto-Gain, channel balance, and real-time FFT.
+* **Loop picker & chorus detection (`waveformPicker.js`, `constants.js`):** Lazy-loads `wavesurfer.js` + Regions (with an automatic native Canvas fallback) to drag/resize a **30-second practice loop** or select the full track. An RMS loudness scan auto-places the 30-second window on the loudest section of the song, and `Space` previews the loop directly through the master bridge before splitting.
+* **On-device AI separation (`aiWorker.js`, `separator.js`, `modelCache.js`):** Resamples the selected clip to `44.1 kHz` stereo and runs **Demucs v4** inside a background Web Worker via `onnxruntime-web` (WebGPU hardware acceleration with automatic single-threaded WASM fallback on static hosts like GitHub Pages):
+  * **4 Stems (`htdemucs`, ~172 MB):** *Vocals, Drums, Bass, Other* (via `demucs-web` + `timcsy/demucs-web-onnx`).
+  * **6 Stems (`htdemucs_6s`, ~258 MB):** Adds dedicated *Guitar* and *Piano* strips (via `kramp/htdemucs-6s-webgpu-onnx` with 7.8 s overlap-add crossfading).
+  * Models download on demand from Hugging Face and stay cached in the browser's **Cache API** (`mirelink-stem-ai-models-v1`), with a one-click **Clear Cached Models** button inside the `ⓘ` info popover.
+* **FOH console & shortcuts (`audioBus.js`, `consoleView.js`):** Sample-locked multi-track playback with vertical faders (`-∞` to `+6.0 dB`, `0.0 dB` unity at 75% throw, double-click to reset), 12-segment live LED meters, `5 ms` loop-seam edge micro-fades, and `4 ms` click-free gain ramps. Keyboard shortcuts while the console is open: `1–4` / `1–6` quick-press cycles **Solo → Mute → Normal** (a delayed press cleanly returns to Normal), `Space` toggles Play/Pause, and quick double-tap `Space` clears all Solos/Mutes without interrupting playback.
+
 ---
 
 ### Data Pipeline, Quick Guide & Dev Setup
@@ -153,6 +162,23 @@ Implemented as a self-contained overlay layer with all copy (the first-visit pro
 
 #### Dev Sandbox Asset Mirroring (`vite.config.ts`)
 In the preview environment, `/public/` acts as the static serving root. A Vite plugin (`autoSyncAssetsPlugin` in `vite.config.ts`) automatically mirrors `/assets/` into `/public/assets/` (plus `README.md`) on startup, build, and requests so all edits stay in `/assets/`.
+
+---
+
+### Browser Storage & Local Persistence
+MIRElink runs 100% client-side with no user accounts or server uploads. All persistence stays inside your browser, bounded to fixed caps so storage doesn't bloat over time. Note that a **hard refresh (`Ctrl + Shift + R`)** only reloads page code/CSS—it does *not* wipe `localStorage`, `IndexedDB`, or the `Cache API` (clearing **"Site data"** in browser settings resets them).
+
+| Storage Layer | Key / Store Name | What It Saves | Typical Footprint | Persists Across Reload? |
+| :--- | :--- | :--- | :--- | :---: |
+| **`localStorage`** | `theme-pref` | Selected Light / Dark / Contrast theme | < 1 KB | Yes |
+| **`localStorage`** | `mirelink_custom_views_v1` | Saved Custom Reference Views (`CUSTOM 1`, `2`, ...) & tilt sliders | < 10 KB | Yes |
+| **`localStorage`** | `mirelink_saved_eq_v1` | Saved Parametric EQ presets (`CUSTOM EQ 1`, `2`, ...) | < 20 KB | Yes |
+| **`localStorage`** | `mirelink_music_player_state_v1` | Music Player window geometry, columns, sort, shuffle/repeat | < 5 KB | Yes |
+| **`localStorage`** | `mirelink_stem_mixer_state_v1` | FOH Stem Mixer window geometry, 4/6-stem mode, loop preference | < 2 KB | Yes |
+| **`localStorage`** | `userConfig*`, `guidedTour` keys | Graph normalization/view prefs & Quick Guide dismissal state | < 5 KB | Yes |
+| **`IndexedDB`** | `mirelink_music_library_v1` | Music Player track metadata, playlists & Chromium folder handles (*never copies audio files*) | ~1–5 MB | Yes |
+| **`Cache API`** | `mirelink-stem-ai-models-v1` | Downloaded Demucs v4 `.onnx` weights (only if used; hard-capped at 2 files max; clearable in Stem Mixer `ⓘ`) | 0 MB unused · 172 MB (4s) · 430 MB max (4s+6s) | Yes |
+| **Tab RAM** | In-memory caches (`rawFileCache`, `parsedResultCache`, `stemResultCache`, uploaded FR/audio, annotations) | Measurement `.txt` prefetch cache, active uploaded curves/songs, last 3 separated stem clips, and active graph annotations | Session-only *(0 B on disk)* | No (clears on refresh/close) |
 
 ---
 
