@@ -9,19 +9,25 @@
 //   on-the-fly fingerprints for the active headphone, variant, EQ curve,
 //   uploaded FR, or Reference View / Custom Tilt target.
 //
-// Objective Weighted Methodology (50 / 35 / 15 — Octave-Proportional RMS):
+// Objective Perceptual Sub-Band Methodology (60 / 18 / 22 — Weighted RMS):
 // - 59-point canonical 1/6-octave log-spaced grid (20 Hz – 16 kHz)
-// - Balanced L+R arithmetic average; optimal level alignment over 200 Hz – 4 kHz
-// - Mids & Presence (250 Hz – 6 kHz): 50% weight (1/6-oct RMSE)
-// - Bass (20 Hz – 250 Hz):            35% weight (1/6-oct RMSE)
-// - Treble (6 kHz – 16 kHz):          15% weight (median broadband dB shift so
-//                                     narrow 9–12 kHz MIRE ear-canal resonances
-//                                     do not dominate scores while still catching
-//                                     genuinely dark vs. bright shelves)
-// - Combined via Weighted RMS: sqrt(0.50 * Mids^2 + 0.35 * Bass^2 + 0.15 * Treble^2)
-//   so small near-JND differences barely penalize while large broadband errors
-//   in any band act as a natural psychoacoustic gatekeeper.
-// - Reports both % match (exp(-dev / 6.5)) and unsigned ±dB deviation for
+// - Balanced L+R arithmetic average; perceptually weighted optimal single
+//   volume-knob alignment across the core spectrum (~80 Hz – 6.5 kHz)
+// - Mids & Presence (250 Hz – 6 kHz, 60% weight):
+//     * Lower Mids (250 Hz – 1 kHz):       16%
+//     * Upper Mids / Ear Gain (1 – 4 kHz): 44%
+//     * Presence / Lower Treble (4 – 6 kHz): 18%
+//     * 1/2-Octave Contour Slope (350 Hz – 5 kHz): 22% (catches tonal cliffs)
+// - Bass (20 Hz – 250 Hz, 18% weight):
+//     * Sub-bass (20 – 70 Hz):             20% (prevents roll-off from overruling mids)
+//     * Mid-bass (70 – 250 Hz):            80%
+// - Treble (6 kHz – 16 kHz, 22% weight):
+//     * Mid-Treble (6 – 11 kHz, 82%) & Upper Air (11 – 16 kHz, 18%)
+//     * Decomposed into 1/2-oct broadband bright/dark shift, peakiness/roughness
+//       residual (raw - broadband), and moderated raw detail so narrow MIRE canal
+//       notches do not hijack rankings while real bright/dark & peaky differences register.
+// - Combined via Weighted RMS: sqrt(0.60 * Mids^2 + 0.18 * Bass^2 + 0.22 * Treble^2)
+// - Reports both % match (exp(-dev / 4.8)) and unsigned ±dB deviation for
 //   Overall and per-band (Bass / Mids / Treble).
 // ============================================================================
 
@@ -30,11 +36,14 @@
 
   const FR_INDEX_URL = "./data/fr_index.json";
   const TOP_N = 5;
-  const DECAY_DB = 6.5;
+  const DECAY_DB = 4.8;
 
-  const WEIGHT_MIDS = 0.50;
-  const WEIGHT_BASS = 0.35;
-  const WEIGHT_TREBLE = 0.15;
+  const WEIGHT_MIDS = 0.60;
+  const WEIGHT_BASS = 0.18;
+  const WEIGHT_TREBLE = 0.22;
+
+  // ~1/2-octave Gaussian-like smoothing kernel on the 1/6-octave grid
+  const HALF_OCT_KERNEL = [0.06, 0.14, 0.22, 0.26, 0.22, 0.14, 0.06];
 
   const DISABLED_TOOLTIP = "Display a single model (or target) to find similar headphones";
   const ENABLED_TOOLTIP = "Find Top 5 headphones with the closest frequency response";
@@ -202,26 +211,105 @@
   }
 
   // --------------------------------------------------------------------------
-  // FR Resampling & Weighted RMS 50 / 35 / 15 Scoring Engine
+  // FR Resampling & Perceptual Sub-Band Weighted RMS Scoring Engine
   // --------------------------------------------------------------------------
   function buildBandIndices(freqs) {
-    const bass = [];
-    const mids = [];
-    const treble = [];
-    const align = [];
+    const subBass = [];
+    const midBass = [];
+    const lowerMids = [];
+    const earGain = [];
+    const presence = [];
+    const midTreble = [];
+    const upperAir = [];
+    const slopeIdx = [];
+    const alignWeights = new Array(freqs.length);
+    let alignWeightSum = 0;
 
     for (let i = 0; i < freqs.length; i++) {
       const f = freqs[i];
-      if (f >= 200 && f <= 4000) align.push(i);
-      if (f < 250) {
-        bass.push(i);
-      } else if (f <= 6000) {
-        mids.push(i);
+
+      // Perceptual weight per point for optimal single volume-knob alignment
+      let w = 0.10;
+      if (f < 60) w = 0.05;
+      else if (f < 250) w = 0.50;
+      else if (f < 1000) w = 1.00;
+      else if (f <= 4000) w = 1.45;
+      else if (f <= 6500) w = 0.75;
+      alignWeights[i] = w;
+      alignWeightSum += w;
+
+      if (f < 70) {
+        subBass.push(i);
+      } else if (f < 250) {
+        midBass.push(i);
+      } else if (f < 1000) {
+        lowerMids.push(i);
+      } else if (f < 4000) {
+        earGain.push(i);
+      } else if (f < 6000) {
+        presence.push(i);
+      } else if (f < 11000) {
+        midTreble.push(i);
       } else {
-        treble.push(i);
+        upperAir.push(i);
+      }
+
+      if (i >= 3 && f >= 350 && f <= 5000) {
+        slopeIdx.push(i);
       }
     }
-    return { bass, mids, treble, align };
+
+    return {
+      subBass,
+      midBass,
+      lowerMids,
+      earGain,
+      presence,
+      midTreble,
+      upperAir,
+      slopeIdx,
+      alignWeights,
+      alignWeightSum
+    };
+  }
+
+  function smoothHalfOct(vec) {
+    const n = vec.length;
+    const half = (HALF_OCT_KERNEL.length - 1) / 2;
+    const out = new Array(n);
+    for (let i = 0; i < n; i++) {
+      let sum = 0;
+      let wSum = 0;
+      for (let d = -half; d <= half; d++) {
+        const j = i + d;
+        if (j >= 0 && j < n) {
+          const w = HALF_OCT_KERNEL[d + half];
+          sum += vec[j] * w;
+          wSum += w;
+        }
+      }
+      out[i] = wSum > 0 ? sum / wSum : vec[i];
+    }
+    return out;
+  }
+
+  function bandRms(arr, idxs) {
+    if (!idxs.length) return 0;
+    let sq = 0;
+    for (let i = 0; i < idxs.length; i++) {
+      const v = arr[idxs[i]];
+      sq += v * v;
+    }
+    return Math.sqrt(sq / idxs.length);
+  }
+
+  function bandMeanAbs(arr, idxs) {
+    if (!idxs.length) return 0;
+    let sum = 0;
+    for (let i = 0; i < idxs.length; i++) {
+      sum += arr[idxs[i]];
+    }
+    return Math.abs(sum / idxs.length);
   }
 
   function resampleCurveLog(rawPts, gridFreqs) {
@@ -374,59 +462,88 @@
   }
 
   function scorePair(queryVec, candVec, bandIdx) {
-    // Optimal level alignment over 200 Hz – 4000 Hz
-    let offSum = 0;
-    for (let i = 0; i < bandIdx.align.length; i++) {
-      const k = bandIdx.align[i];
-      offSum += queryVec[k] - candVec[k];
-    }
-    const offset = bandIdx.align.length ? offSum / bandIdx.align.length : 0;
+    const n = queryVec.length;
 
-    let bassSq = 0;
-    for (let i = 0; i < bandIdx.bass.length; i++) {
-      const k = bandIdx.bass[i];
-      const d = queryVec[k] - (candVec[k] + offset);
-      bassSq += d * d;
+    // 1. Optimal single volume-knob alignment minimizing perceptually weighted error
+    let offNum = 0;
+    for (let i = 0; i < n; i++) {
+      offNum += bandIdx.alignWeights[i] * (queryVec[i] - candVec[i]);
     }
-    const rmseBass = bandIdx.bass.length ? Math.sqrt(bassSq / bandIdx.bass.length) : 0;
+    const offset = bandIdx.alignWeightSum > 0 ? offNum / bandIdx.alignWeightSum : 0;
 
-    let midsSq = 0;
-    for (let i = 0; i < bandIdx.mids.length; i++) {
-      const k = bandIdx.mids[i];
-      const d = queryVec[k] - (candVec[k] + offset);
-      midsSq += d * d;
-    }
-    const rmseMids = bandIdx.mids.length ? Math.sqrt(midsSq / bandIdx.mids.length) : 0;
+    // 2. Decompose into raw difference, ~1/2-oct broadband trend, and peakiness residual
+    const qBroad = smoothHalfOct(queryVec);
+    const cBroad = smoothHalfOct(candVec);
 
-    // Treble (6–16 kHz): robust median dB difference so narrow 9–12 kHz
-    // MIRE ear-canal resonances do not hijack broadband dark vs. bright matching
-    const trebDiffs = [];
-    for (let i = 0; i < bandIdx.treble.length; i++) {
-      const k = bandIdx.treble[i];
-      trebDiffs.push(queryVec[k] - (candVec[k] + offset));
-    }
-    let devTreble = 0;
-    if (trebDiffs.length) {
-      trebDiffs.sort((a, b) => a - b);
-      const mid = Math.floor(trebDiffs.length / 2);
-      const med = (trebDiffs.length % 2 === 1)
-        ? trebDiffs[mid]
-        : (trebDiffs[mid - 1] + trebDiffs[mid]) * 0.5;
-      devTreble = Math.abs(med);
+    const diff = new Array(n);
+    const diffBroad = new Array(n);
+    const qPeak = new Array(n);
+    const cPeak = new Array(n);
+    for (let i = 0; i < n; i++) {
+      diff[i] = queryVec[i] - (candVec[i] + offset);
+      diffBroad[i] = qBroad[i] - (cBroad[i] + offset);
+      qPeak[i] = queryVec[i] - qBroad[i];
+      cPeak[i] = candVec[i] - cBroad[i];
     }
 
-    // Weighted RMS (L2) combination: small near-JND diffs barely matter, while
-    // large broadband discrepancies in any band act as a natural gatekeeper
+    // 3. Bass (20 – 250 Hz): Sub-bass (20 – 70 Hz, 20%) + Mid-bass (70 – 250 Hz, 80%)
+    const subB = bandRms(diff, bandIdx.subBass);
+    const midB = bandRms(diff, bandIdx.midBass);
+    const devBass = Math.sqrt(0.20 * subB * subB + 0.80 * midB * midB);
+
+    // 4. Mids & Presence (250 Hz – 6 kHz):
+    //    Lower Mids (16%) + Ear Gain 1–4 kHz (44%) + Presence 4–6 kHz (18%) + 1/2-oct Contour Slope (22%)
+    const lowM = bandRms(diff, bandIdx.lowerMids);
+    const earG = bandRms(diff, bandIdx.earGain);
+    const pres = bandRms(diff, bandIdx.presence);
+    let slopeSq = 0;
+    for (let i = 0; i < bandIdx.slopeIdx.length; i++) {
+      const k = bandIdx.slopeIdx[i];
+      const dSlope = (queryVec[k] - queryVec[k - 3]) - (candVec[k] - candVec[k - 3]);
+      slopeSq += dSlope * dSlope;
+    }
+    const midSlope = bandIdx.slopeIdx.length
+      ? Math.sqrt(slopeSq / bandIdx.slopeIdx.length) * 0.85
+      : 0;
+    const devMids = Math.sqrt(
+      0.16 * lowM * lowM +
+      0.44 * earG * earG +
+      0.18 * pres * pres +
+      0.22 * midSlope * midSlope
+    );
+
+    // 5. Treble (6 – 16 kHz): Mid-Treble (6 – 11 kHz, 82%) + Upper Air (11 – 16 kHz, 18%)
+    //    Captures both broadband bright/dark balance AND peakiness/roughness without
+    //    allowing narrow MIRE resonance shifts or extreme >11 kHz dips to hijack rankings.
+    const mtBroad = bandRms(diffBroad, bandIdx.midTreble);
+    const mtRaw = bandRms(diff, bandIdx.midTreble);
+    const mtPeak = Math.abs(bandRms(qPeak, bandIdx.midTreble) - bandRms(cPeak, bandIdx.midTreble)) * 1.6;
+    const midT = Math.sqrt(
+      0.55 * mtBroad * mtBroad +
+      0.25 * mtRaw * mtRaw +
+      0.20 * mtPeak * mtPeak
+    );
+
+    const airBroad = bandMeanAbs(diffBroad, bandIdx.upperAir);
+    const airPeak = Math.abs(bandRms(qPeak, bandIdx.upperAir) - bandRms(cPeak, bandIdx.upperAir)) * 1.2;
+    const airT = Math.sqrt(
+      0.75 * airBroad * airBroad +
+      0.25 * airPeak * airPeak
+    );
+
+    const devTreble = Math.sqrt(0.82 * midT * midT + 0.18 * airT * airT);
+
+    // 6. Weighted RMS (L2) overall score
     const devOverall = Math.sqrt(
-      WEIGHT_MIDS * rmseMids * rmseMids +
-      WEIGHT_BASS * rmseBass * rmseBass +
+      WEIGHT_MIDS * devMids * devMids +
+      WEIGHT_BASS * devBass * devBass +
       WEIGHT_TREBLE * devTreble * devTreble
     );
 
     return {
       overall: { rmse: devOverall, pct: rmseToPct(devOverall) },
-      bass: { rmse: rmseBass, pct: rmseToPct(rmseBass) },
-      mids: { rmse: rmseMids, pct: rmseToPct(rmseMids) },
+      bass: { rmse: devBass, pct: rmseToPct(devBass) },
+      mids: { rmse: devMids, pct: rmseToPct(devMids) },
       treble: { rmse: devTreble, pct: rmseToPct(devTreble) }
     };
   }
@@ -730,10 +847,10 @@
       infoBox.innerHTML =
         "<p><strong>How Similarity is Calculated</strong></p>" +
         "<ul>" +
-        "<li><strong>Alignment:</strong> Measurements are averaged, split across bass, mids, and treble, and compared to all other models using an octave-weighted RMS match.</li>" +
-        "<li><strong>Mids (50%):</strong> 250 Hz \u2013 6 kHz (1/6-oct RMSE)</li>" +
-        "<li><strong>Bass (35%):</strong> 20 Hz \u2013 250 Hz (1/6-oct RMSE)</li>" +
-        "<li><strong>Treble (15%):</strong> Uses the 6 \u2013 16 kHz median level difference to avoid narrow canal peaks skewing the score while still differentiating dark vs. bright tunings.</li>" +
+        "<li><strong>Alignment:</strong> Curves are L+R averaged on a 1/6-oct grid and matched with a single perceptually weighted volume offset across the core spectrum (~80 Hz \u2013 6.5 kHz).</li>" +
+        "<li><strong>Mids (60%):</strong> Weighted across Lower Mids (250 Hz \u2013 1 kHz), Upper Mids / Ear Gain (1 \u2013 4 kHz), Presence (4 \u2013 6 kHz), and 1/2-oct midrange contour slope.</li>" +
+        "<li><strong>Bass (18%):</strong> Split into Mid-Bass (70 \u2013 250 Hz, 80%) and Sub-Bass (20 \u2013 70 Hz, 20%) so deep sub-bass roll-off does not overpower midrange tuning.</li>" +
+        "<li><strong>Treble (22%):</strong> Split into Mid-Treble (6 \u2013 11 kHz, 82%) and Upper Air (11 \u2013 16 kHz, 18%), combining broadband bright/dark level with peakiness/roughness so peaks count without narrow MIRE notches hijacking results.</li>" +
         "</ul>";
       panel.appendChild(infoBox);
     }
@@ -910,9 +1027,9 @@
       bandsRow.className = "similar-bands-row";
 
       const bands = [
-        { key: "Bass", data: item.scores.bass, title: "Bass (20–250 Hz, 35% weight)" },
-        { key: "Mids", data: item.scores.mids, title: "Mids & Presence (250 Hz–6 kHz, 50% weight)" },
-        { key: "Treble", data: item.scores.treble, title: "Treble (6–16 kHz median broadband shift, 15% weight)" }
+        { key: "Bass", data: item.scores.bass, title: "Bass (20–250 Hz, 18% weight: 80% mid-bass, 20% sub-bass)" },
+        { key: "Mids", data: item.scores.mids, title: "Mids & Presence (250 Hz–6 kHz, 60% weight: ear-gain, presence & contour)" },
+        { key: "Treble", data: item.scores.treble, title: "Treble (6–16 kHz, 22% weight: broadband bright/dark & peakiness)" }
       ];
 
       bands.forEach(b => {

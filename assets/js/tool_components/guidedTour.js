@@ -107,7 +107,7 @@
         items: [
           { label: "Eye icons", text: "Toggle Left, Right, or L + R independently." },
           { label: "Seat selection (▾)", text: "Choose between AVG, ALL, or a single seating for each channel." },
-          { label: "Color dot & Offset", text: "Customize colors/lines or shift dB vertically." }
+          { label: "Color dot & Offset", text: "Customize colors/lines or shift dB vertically in 0.1 dB steps." }
         ]
       },
       {
@@ -133,7 +133,7 @@
         items: [
           { label: "Analysis", text: "Inspect (cursor readout), Calculate (band average), Spread (seating variance), and Normalize (default 500 Hz)." },
           { label: "Similar", text: "Find the 5 closest headphones to any single plotted curve or target." },
-          { label: "Sharing", text: "Save or Screenshot in 4K, or Copy URL to share your models, tilt, spread, and active EQ." }
+          { label: "Sharing & Resize", text: "Save or Screenshot in 4K, Copy URL to share your setup, or drag the bar below the graph to resize its view (double-click to reset)." }
         ]
       },
       {

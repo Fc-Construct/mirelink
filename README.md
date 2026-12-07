@@ -19,7 +19,7 @@ If you're already familiar with Squiglink, here's the short list of the key upda
 
 * **[IEC 25 dB/decade plotting & 4K 16:9 exports](#graph-styling--exports):** Standardized acoustic aspect ratio, direct 4K Save (`E`) and clipboard screenshots, inline-editable graph headers, color-blind safe palette, and compact share URLs.
 * **[Open-canal multi-seating & variant controls](#browsing-channels-seatings--reference-views):** Independent `Left`, `Right`, and `L+R` pills with individual `L1..R3` seatings, expandable pad/glasses variant trees, inline pinning, and live custom tilt presets anchored at 500 Hz.
-* **[Find Similar matcher](#how-find-similar-works):** Ranks the Top 5 closest headphones in the database for any single plotted curve, EQ, upload, or target using a 50/35/15 octave-weighted match.
+* **[Find Similar matcher](#how-find-similar-works):** Ranks the Top 5 closest headphones in the database for any single plotted curve, EQ, upload, or target using a 60/18/22 perceptual sub-band match.
 * **[Calculate band tool, locked Inspect & Spread shading](#analysis-tools):** Drag any frequency range for `Δ L/R`, `Δ Models`, and `Δ vs. Ref`, keep Inspect labels from swapping when curves cross, and overlay min–max seating variance.
 * **[On-graph Annotate tool](#graph-annotate-annotatejs):** Desktop-only floating markup bar for drawing freehand notes, Rough.js arrows and circles, translucent highlight boxes, and resizable text directly on the graph so they export cleanly at 4K.
 * **[Overhauled Parametric EQ, live FFT & local Music Player](#parametric-eq-live-fft--music-player):** 8–20 band PEQ with draggable graph nodes, K-weighted loudness-matched Bypass, additive L/R trims, a real-time 16384-point FFT underlay, and a floating local music player routed straight through the EQ.
@@ -47,7 +47,7 @@ The graph title builds itself from the active headphones joined with `" vs. "`, 
 * Model labels stack up to 8 deep in the bottom-left and spill 9–16 into the top-left whitespace. Label widths are measured from actual rendered text (`getBBox().width + 14px`), stepping font size down (`12.5px` → `11px` → `10px`) when crowded. Static labels live in `g.labels-layer` separate from `g.tools-layer` so they don't jump when using Inspect or Calculate.
 
 #### Layout, Theming (`theme.js`) & Compact Share URLs
-* The frequency region bar (`Sub bass` through `Upper Treble/Air`) sits directly above `div.graph-sizer`, aligned to the log X-axis on desktop and mobile landscape. Site branding (`Fc-Construct`), social links, and `Gaming Imaging Test Lab` / `Reviewer App` links sit at the top of the left sidebar (`header.header`) so the graph starts right at the top of the viewport.
+* The frequency region bar (`Sub bass` through `Upper Treble/Air`) sits directly above `div.graph-sizer`, aligned to the log X-axis on desktop with container-width (`cqw`) typography that scales smoothly as the graph resizes. On desktop, dragging the bottom handle bar (`div.graph-resize-bar`) proportionally shrinks or expands the viewport graph (double-click to reset) without affecting 4K exports. Site branding (`Fc-Construct`), social links, and `Gaming Imaging Test Lab` / `Reviewer App` links sit at the top of the left sidebar (`header.header`) so the graph starts right at the top of the viewport.
 * Defaults to **Dark Mode (`theme-dark`)**, with Light and Contrast themes driven by CSS custom properties (`--graph-axis-text`, `--graph-grid-line`, `--inspector-bg`, etc.) and switched via a toolbar icon toggle (`button#theme.toolbar-theme-toggle`) in the top-right of the toolbar beside `Guide` (also accessible in the mobile toolbar).
 * Share links (`graphtool.js`, `eqPanel.js`) use compact params like `?s=Model_A,Model_B` and omit default target/slider/`500 Hz` values to keep URLs short, while preserving custom targets (`r=0`), preference sliders (`t`, `b`, `tr`, `e`), normalization (`n=200` or `n=60d`), seating spread (`sp=1`), and active EQ (`eq=...`). Older `?share=...` URLs still work.
 
@@ -70,7 +70,7 @@ Stock Squiglink assumes a single L/R coupler pair per model. MIRElink replaces t
 
 #### Reference Views, Tilt Anchor & Normalization
 * Defaults to `10 dB downwards tilt` (`-1 dB/Oct`) with one-click switching to flat `Fc-Construct DF-HRTF`. On desktop, Reference View presets, custom views, curve color/offset/hide/pin controls, and a `+` button to expand `Preference Adjustments` (live Tilt, Bass, Treble, and Ear Gain sliders) are unified into a single bar below the graph; custom presets save in `localStorage` (`CUSTOM 1`, `CUSTOM 2`, ...), can be double-clicked to rename or deleted with `×`, and persist in shared URLs.
-* **500 Hz tilt anchor:** The `-1 dB/Octave` tilt uses `tilt * Math.log2(frequency / referenceFrequency)`. A completely symmetric ±5 dB split across 20 Hz to 20 kHz would pivot at the geometric mean ($\sqrt{20 \times 20,000} \approx 632.46\text{ Hz}$), but Reference Views anchor at **`500 Hz, 0 dB`** (`+4.64 dB` at 20 Hz, `-5.32 dB` at 20 kHz) and only move vertically if shifted with their own `OFFSET`.
+* **500 Hz tilt anchor & 0.1 dB Offset:** The `-1 dB/Octave` tilt uses `tilt * Math.log2(frequency / referenceFrequency)`. A completely symmetric ±5 dB split across 20 Hz to 20 kHz would pivot at the geometric mean ($\sqrt{20 \times 20,000} \approx 632.46\text{ Hz}$), but Reference Views anchor at **`500 Hz, 0 dB`** (`+4.64 dB` at 20 Hz, `-5.32 dB` at 20 kHz) and only move vertically if shifted with their own `OFFSET`. All `OFFSET` controls (headphone rows, target rows, and the desktop Reference View bar) step in **`0.1 dB`** increments.
 * **Visible-curve normalization:** Headphones normalize using only the curves currently visible on screen (`─ R` in comparisons, `L + R` midpoint when solo, `AVG`, or selected seatings), crossing the active Reference View at `norm_fr` (default `500 Hz`) or loudness-matching in `dB` mode.
 * **Smoothing detection:** Reads REW header comments on load. Standard `1/6 octave` files stay badge-free; anything else (`1/12 octave`, `None`, etc.) gets a small `⚠️` badge with a tooltip.
 
@@ -85,20 +85,20 @@ The **Similar** button (next to **Spread**) compares whatever single curve you h
 1. **Resampling onto a shared 59-point grid:**
    * `update_phonebook.py` precomputes one balanced L+R arithmetic-average curve per base headphone (ignoring variants) onto a **59-point `1/6`-octave log-spaced grid from `20 Hz – 16 kHz`** and saves it to `data/fr_index.json` (mirrored to `/public/data/fr_index.json`).
    * When you click **Similar**, whatever single curve is plotted (a stock headphone, a Glasses/pad variant, a live EQ'd curve, an uploaded `.txt` file, or a Reference View / Custom Tilt) gets resampled onto that exact same 59-point grid on the fly.
-2. **Level alignment (`200 Hz – 4 kHz`):**
-   * Before scoring, each candidate is level-aligned against your curve by minimizing the average dB offset across **`200 Hz – 4 kHz`**. That way your graph normalization frequency or manual `OFFSET` never biases the rankings.
-3. **Splitting into three bands (`50 / 35 / 15` weights):**
-   * **Mids & Presence (`250 Hz – 6 kHz`, `50%` weight):** Point-by-point `1/6`-octave RMSE. Matches its `~48%` share of the audible octave range (`4.58` of `9.64` octaves) and carries the core vocal and timbral balance.
-   * **Bass (`20 Hz – 250 Hz`, `35%` weight):** Point-by-point `1/6`-octave RMSE. Matches its `~38%` octave share (`3.64` octaves) so sub-bass roll-off, bass shelves, and mid-bass warmth separate matches properly.
-   * **Treble (`6 kHz – 16 kHz`, `15%` weight):** Uses the **median broadband dB difference** instead of point-by-point RMSE. On open-canal MIRE measurements, narrow `9–12 kHz` pinna and ear-canal peaks shift slightly from seating to seating and head to head; using the median level difference keeps those narrow peaks from throwing off the score while still differentiating dark vs. bright tunings.
+2. **Perceptually weighted volume alignment:**
+   * Before scoring, each candidate is level-aligned against your curve with a single volume offset that minimizes the perceptually weighted error across the core audible range (`~80 Hz – 6.5 kHz`). That way your graph normalization frequency or manual `OFFSET` never biases the rankings, and deep ear-gain scoops don't artificially tilt bass or treble.
+3. **Splitting into perceptual sub-bands (`60 / 18 / 22` weights):**
+   * **Mids & Presence (`250 Hz – 6 kHz`, `60%` weight):** Sub-weighted across Lower Mids (`250 Hz – 1 kHz`, `16%`), Upper Mids / Ear Gain (`1 – 4 kHz`, `44%`), Presence (`4 – 6 kHz`, `18%`), and `1/2`-octave midrange contour slope (`350 Hz – 5 kHz`, `22%`) so vocal-presence balance and tonal shelves carry proper weight.
+   * **Bass (`20 Hz – 250 Hz`, `18%` weight):** Split into Mid-Bass (`70 – 250 Hz`, `80%`) and Sub-Bass (`20 – 70 Hz`, `20%`) so open-back sub-bass roll-off registers without overruling closer midrange matches.
+   * **Treble (`6 kHz – 16 kHz`, `22%` weight):** Split into Mid-Treble (`6 – 11 kHz`, `82%`) and Upper Air (`11 – 16 kHz`, `18%`). Within each sub-band, the curve is decomposed into a `1/2`-octave broadband bright/dark trend plus a peakiness/roughness residual (`raw − broadband`) and moderated raw detail, catching both bright/dark shelves and peakiness without letting narrow MIRE ear-canal notch shifts hijack rankings.
 4. **Combining the score & reading `%` vs. `±dB`:**
    * The three band errors are combined with **Weighted RMS**:
-     $$\text{dev} = \sqrt{0.50 \cdot \text{Mids}^2 + 0.35 \cdot \text{Bass}^2 + 0.15 \cdot \text{Treble}^2}$$
-     Squaring each band means small ~0.5–1 dB differences barely hurt a match, while a big error in any one band (like a major bass roll-off or bright shelf) pulls the overall score down noticeably.
-   * That weighted dB deviation maps to a percentage via $100 \cdot e^{-\text{dev}/6.5}$ and displays alongside the unsigned **`±dB`** error for **Overall**, **Bass**, **Mids**, and **Treble**. As a rough rule of thumb:
-     * **`±1.0 dB` $\approx$ `86%`** (very close overall tuning)
-     * **`±2.0 dB` $\approx$ `74%`** (similar family, noticeable band differences)
-     * **`±3.0 dB` $\approx$ `63%`** (loosely related)
+     $$\text{dev} = \sqrt{0.60 \cdot \text{Mids}^2 + 0.18 \cdot \text{Bass}^2 + 0.22 \cdot \text{Treble}^2}$$
+     Squaring each band means small ~0.5–1 dB differences barely hurt a match, while a big error in any band pulls the overall score down noticeably.
+   * That weighted dB deviation maps to a percentage via $100 \cdot e^{-\text{dev}/4.8}$ and displays alongside the unsigned **`±dB`** error for **Overall**, **Bass**, **Mids**, and **Treble**. As a rough rule of thumb:
+     * **`±1.0 dB` $\approx$ `81%`** (very close overall tuning)
+     * **`±2.0 dB` $\approx$ `66%`** (similar family, noticeable band differences)
+     * **`±3.0 dB` $\approx$ `54%`** (loosely related / outlier)
 5. **Eligibility & sidebar behavior:**
    * Enabled when 1 headphone (ignoring Reference Views) or 1 standalone EQ / Reference View / Custom Tilt is plotted; grayed out with a tooltip when 2+ models are on screen.
    * Always excludes the selected headphone's own model family (including its variants) so it doesn't recommend a pad or glasses variant of the same headphone.

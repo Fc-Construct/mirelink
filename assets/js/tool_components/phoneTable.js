@@ -451,7 +451,7 @@ function syncRefViewBarControls() {
                 .attr("title", "Offset: Add or subtract dB on the graph");
             offsetPill.append("span").attr("class", "offset-pill-label").text("OFFSET");
             offsetPill.append("input")
-                .attrs({ type: "number", step: "any", value: 0 })
+                .attrs({ type: "number", inputmode: "decimal", step: "0.1", value: 0 })
                 .attr("placeholder", "0")
                 .attr("title", "Offset: Add or subtract dB on the graph")
                 .on("change input", function() {
@@ -591,7 +591,7 @@ function addChannelControls(tdSelection) {
                 .attr("title", "Offset: Add or subtract dB on the graph");
             targetOffsetPill.append("span").attr("class", "offset-pill-label").text("OFFSET");
             targetOffsetPill.append("input")
-                .attrs({type:"number", step:"any", value: 0})
+                .attrs({type:"number", inputmode:"decimal", step:"0.1", value: 0})
                 .property("value", p.offset || 0)
                 .attr("placeholder", "0")
                 .attr("title", "Offset: Add or subtract dB on the graph")
@@ -755,7 +755,7 @@ function addChannelControls(tdSelection) {
             .attr("title", "Offset: Add or subtract dB on the graph");
         offsetPill.append("span").attr("class", "offset-pill-label").text("OFFSET");
         offsetPill.append("input")
-            .attrs({type:"number", step:"any", value: 0})
+            .attrs({type:"number", inputmode:"decimal", step:"0.1", value: 0})
             .property("value", p.offset || 0)
             .attr("placeholder", "0")
             .attr("title", "Offset: Add or subtract dB on the graph")
