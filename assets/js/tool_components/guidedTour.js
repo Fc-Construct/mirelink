@@ -74,6 +74,7 @@
       "#copy-url": "Copy link with current models, tilt, and EQ",
       ".disable-filters": "Bypass EQ with loudness matching (B)",
       "#play-button": "Play / pause (Space)",
+      "#send-demo-to-stems": "Split track into individual instruments (desktop)",
       ".toggle-eq-overlay": "Show EQ curve on graph",
       ".toggle-fft": "Live FFT spectrum behind graph",
       ".toggle-fft-peak": "1s FFT peak hold"
@@ -163,7 +164,8 @@
         placement: "right",
         items: [
           { label: "Music Player", text: "Load your local music library to test your EQ across all your tracks." },
-          { label: "Uploads", text: "Test with a select track or compare against unique FRs or targets." }
+          { label: "Uploads", text: "Test with a select track or compare against unique FRs or targets." },
+          { label: "Stems (FOH Mixer)", text: "Split a song locally into 4 or 6 instruments (vocals, drums, bass, etc.) to practice EQing individual parts." }
         ]
       }
     ],
