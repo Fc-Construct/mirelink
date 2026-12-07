@@ -27,7 +27,7 @@ export function buildStemMixerMarkup() {
                     <button type="button" class="sm-icon-btn sm-close-btn" title="Close FOH Stem Mixer">${SVG.close}</button>
 
                     <div class="sm-popover sm-info-popover hidden" role="tooltip">
-                        <p><strong>Local Processing:</strong> Uses Demucs v4 (HTDemucs) directly on your device via WebGPU/WASM. Your audio files stay on your computer and are never uploaded.</p>
+                        <p><strong>Local Processing:</strong> Uses Demucs v4 (HTDemucs) directly on your device. Chrome/Edge/Brave use fast WebGPU acceleration; Firefox runs safely on CPU (WASM), which is slower. Your audio files stay on your computer and are never uploaded.</p>
                         <p><strong>EQ Practice:</strong> Output runs straight into MIRElink's Parametric EQ and live FFT graph, so soloing an instrument shows its frequency response while you adjust EQ.</p>
                         <p><strong>Model Cache:</strong> 4-Stem (~172 MB) and 6-Stem (~258 MB) models download once and stay cached in your browser.</p>
                         <div class="sm-popover-footer">
