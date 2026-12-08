@@ -53,6 +53,11 @@ export function buildStemMixerMarkup() {
                         </div>
                     </div>
 
+                    <div class="sm-recent-bar hidden">
+                        <span class="sm-recent-label">Session splits:</span>
+                        <div class="sm-recent-chips"></div>
+                    </div>
+
                     <div class="sm-wave-card">
                         <div class="sm-wave-head">
                             <span class="sm-wave-label">1. Practice Loop</span>
@@ -120,7 +125,10 @@ export function buildStemMixerMarkup() {
 
                     <div class="sm-setup-actions">
                         <span class="sm-cache-hint"></span>
-                        <button type="button" class="sm-btn sm-btn-primary sm-separate-btn" disabled>Split Stems</button>
+                        <div class="sm-setup-cta-group">
+                            <button type="button" class="sm-btn sm-open-cached-btn hidden" title="Reopen cached stems for this song without re-splitting">Open Cached</button>
+                            <button type="button" class="sm-btn sm-btn-primary sm-separate-btn" disabled>Split Stems</button>
+                        </div>
                     </div>
                 </div>
 
@@ -128,10 +136,26 @@ export function buildStemMixerMarkup() {
                 <div class="sm-view sm-console-view hidden">
                     <div class="sm-console-top">
                         <div class="sm-console-track">
-                            <span class="sm-console-track-name">No Track</span>
+                            <div class="sm-console-track-row">
+                                <span class="sm-console-track-name">No Track</span>
+                                <select class="sm-session-select hidden" aria-label="Switch cached stem split" title="Switch between cached stem splits from this session"></select>
+                            </div>
                             <span class="sm-console-track-sub">00:00 – 00:30</span>
                         </div>
                         <div class="sm-console-top-btns">
+                            <div class="sm-download-wrap">
+                                <button type="button" class="sm-btn sm-download-btn" aria-expanded="false" title="Download all separated stems as a ZIP">Download ▾</button>
+                                <div class="sm-download-menu hidden" role="menu">
+                                    <button type="button" class="sm-download-opt" data-format="wav" role="menuitem">
+                                        <strong>WAV (.zip)</strong>
+                                        <span>16-bit stereo PCM</span>
+                                    </button>
+                                    <button type="button" class="sm-download-opt" data-format="flac" role="menuitem">
+                                        <strong>FLAC (.zip)</strong>
+                                        <span>Lossless, smaller file</span>
+                                    </button>
+                                </div>
+                            </div>
                             <button type="button" class="sm-btn sm-reset-mix-btn" title="Reset all faders to 0.0 dB and clear Solo/Mute">Reset Mix</button>
                             <button type="button" class="sm-btn sm-back-setup-btn" title="Change loop range, track, or 4/6-stem mode">← Clip / Mode</button>
                         </div>
@@ -211,6 +235,8 @@ export function queryStemMixerDom(rootEl) {
         sourceTitle: q(".sm-source-title"),
         loadFileBtn: q(".sm-load-file-btn"),
         grabEqBtn: q(".sm-grab-eq-btn"),
+        recentBar: q(".sm-recent-bar"),
+        recentChips: q(".sm-recent-chips"),
         clipPillLoop: q(".sm-pill-loop"),
         clipPillFull: q(".sm-pill-full"),
         waveEmpty: q(".sm-wave-empty"),
@@ -227,9 +253,13 @@ export function queryStemMixerDom(rootEl) {
         progressFill: q(".sm-progress-fill"),
         cancelSepBtn: q(".sm-cancel-sep-btn"),
         cacheHint: q(".sm-cache-hint"),
+        openCachedBtn: q(".sm-open-cached-btn"),
         separateBtn: q(".sm-separate-btn"),
         consoleTrackName: q(".sm-console-track-name"),
+        sessionSelect: q(".sm-session-select"),
         consoleTrackSub: q(".sm-console-track-sub"),
+        downloadBtn: q(".sm-download-btn"),
+        downloadMenu: q(".sm-download-menu"),
         resetMixBtn: q(".sm-reset-mix-btn"),
         backSetupBtn: q(".sm-back-setup-btn"),
         consolePlayBtn: q(".sm-console-play-btn"),

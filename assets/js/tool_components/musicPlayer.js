@@ -1702,6 +1702,7 @@
         if (playerAudio) return;
         playerAudio = new Audio();
         playerAudio.preload = "metadata";
+        window.__mireMusicPlayerAudio = playerAudio;
 
         const bridge = window.mireAudioBridge;
         if (bridge && typeof bridge.createMediaSource === "function") {

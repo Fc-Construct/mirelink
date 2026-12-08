@@ -195,9 +195,23 @@ function addExtra() {
     dryGain.gain.value = 1;
 
     let wetInputSplit = audioContext.createChannelSplitter(2);
+    let wetBalL = audioContext.createGain();
+    let wetBalR = audioContext.createGain();
+    wetBalL.gain.value = 1;
+    wetBalR.gain.value = 1;
     let wetOutputMerge = audioContext.createChannelMerger(2);
     let wetGain = audioContext.createGain();
     wetGain.gain.value = 0;
+
+    // Second parallel EQ rail (Bus B) for click-free Blind A/B & ABX crossfading
+    let altInputSplit = audioContext.createChannelSplitter(2);
+    let altBalL = audioContext.createGain();
+    let altBalR = audioContext.createGain();
+    altBalL.gain.value = 1;
+    altBalR.gain.value = 1;
+    let altOutputMerge = audioContext.createChannelMerger(2);
+    let altGain = audioContext.createGain();
+    altGain.gain.value = 0;
 
     let postEqSum = audioContext.createGain();
     postEqSum.gain.value = 1;
@@ -209,8 +223,24 @@ function addExtra() {
     dryGain.connect(postEqSum);
 
     sourceBus.connect(wetInputSplit);
+    wetBalL.connect(wetOutputMerge, 0, 0);
+    wetBalR.connect(wetOutputMerge, 0, 1);
     wetOutputMerge.connect(wetGain);
     wetGain.connect(postEqSum);
+
+    sourceBus.connect(altInputSplit);
+    altBalL.connect(altOutputMerge, 0, 0);
+    altBalR.connect(altOutputMerge, 0, 1);
+    altOutputMerge.connect(altGain);
+    altGain.connect(postEqSum);
+
+    let blindAudioState = {
+        active: false,
+        slot: "A",
+        masked: false,
+        profileA: null,
+        profileB: null
+    };
 
     let channelSplitter = audioContext.createChannelSplitter(2);
     let channelMerger = audioContext.createChannelMerger(2);
@@ -247,6 +277,21 @@ function addExtra() {
             }
             if (typeof window.toggleMusicPlayer === "function") {
                 window.toggleMusicPlayer();
+            }
+        });
+    }
+
+    const openEqLabBtn = document.getElementById("open-eq-lab");
+    if (openEqLabBtn) {
+        openEqLabBtn.addEventListener("click", () => {
+            if (window.matchMedia && window.matchMedia("(max-width: 1000px)").matches) {
+                if (typeof showGraphNotice === "function") {
+                    showGraphNotice("EQ Lab works on desktop only.");
+                }
+                return;
+            }
+            if (typeof window.toggleEQLab === "function") {
+                window.toggleEQLab();
             }
         });
     }
@@ -412,6 +457,68 @@ function addExtra() {
         });
     };
 
+    const eqBridgeListeners = new Set();
+    let suppressHistoryNotify = false;
+    let eqHistoryCommitTimer = null;
+    let eqCompareOverlayScopes = null;
+
+    function emitEQBridge(event) {
+        if (!event || !eqBridgeListeners.size) return;
+        eqBridgeListeners.forEach((fn) => {
+            try { fn(event); } catch (_) {}
+        });
+    }
+
+    function buildBridgeSnapshot() {
+        saveCurrentScopeDOM();
+        let activePreset = eqSession.editingPresetId
+            ? savedEQPresets.find(p => p.id === eqSession.editingPresetId)
+            : null;
+        let basePhone = eqSession.pickedSandbox ? null : resolveEditorBasePhone();
+        let modelLabel = activePreset
+            ? getPresetModelSubLabel(activePreset)
+            : (basePhone ? (basePhone.dispName || basePhone.phone || "Headphone") : "Sandbox");
+        return {
+            treeKey: eqSession.editingPresetId || "__sandbox__",
+            editingPresetId: eqSession.editingPresetId || null,
+            presetName: activePreset ? activePreset.name : "Sandbox",
+            modelLabel: modelLabel,
+            scope: eqSession.scope,
+            balance: Math.max(-10, Math.min(10, Number(eqSession.balance) || 0)),
+            scopes: {
+                LR: cloneFilterArray(eqSession.scopes.LR),
+                L: cloneFilterArray(eqSession.scopes.L),
+                R: cloneFilterArray(eqSession.scopes.R)
+            }
+        };
+    }
+
+    function notifyEQCommit(reason, immediate) {
+        if (suppressHistoryNotify) return;
+        if (!immediate && (dragState || touchScrubState)) return;
+        clearTimeout(eqHistoryCommitTimer);
+        eqHistoryCommitTimer = null;
+        if (immediate) {
+            emitEQBridge({
+                type: "commit",
+                reason: reason || "edit",
+                immediate: true,
+                snapshot: buildBridgeSnapshot()
+            });
+        } else {
+            eqHistoryCommitTimer = setTimeout(() => {
+                eqHistoryCommitTimer = null;
+                if (suppressHistoryNotify || dragState || touchScrubState) return;
+                emitEQBridge({
+                    type: "commit",
+                    reason: reason || "edit",
+                    immediate: false,
+                    snapshot: buildBridgeSnapshot()
+                });
+            }, 650);
+        }
+    }
+
     let onFilterTypeChange = (e) => {
         let row = e.target.closest("div.filter");
         if (!row) return;
@@ -420,10 +527,13 @@ function addExtra() {
             qInput.value = (e.target.value === "LSQ" || e.target.value === "HSQ") ? "0.71" : "1";
             applyEQ();
         }
+        notifyEQCommit("type", true);
     };
 
-    let onFilterFieldInput = () => {
+    let onFilterFieldInput = (e) => {
         applyEQ();
+        let isToggle = !!(e && e.target && e.target.type === "checkbox");
+        notifyEQCommit(isToggle ? "toggle" : "input", isToggle);
     };
 
     let updateFilterElements = () => {
@@ -551,6 +661,7 @@ function addExtra() {
         filtersToElem(nextList);
         updateScopeIndicators();
         drawEQOverlay(0);
+        emitEQBridge({ type: "scope", scope: eqSession.scope });
     }
 
     scopeButtons.forEach(btn => {
@@ -677,7 +788,8 @@ function addExtra() {
 
     function isGraphToolBlockingHandles() {
         return (typeof interactInspect !== "undefined" && !!interactInspect) ||
-               (typeof interactCalc !== "undefined" && !!interactCalc);
+               (typeof interactCalc !== "undefined" && !!interactCalc) ||
+               (blindAudioState.active && blindAudioState.masked);
     }
 
     function syncSidebarHandleHighlight(activeIdx) {
@@ -919,6 +1031,7 @@ function addExtra() {
             applyEQ();
         }
         flushAutoSave();
+        notifyEQCommit("band-reset", true);
         if (typeof window.trackFeatureUsed === "function") {
             window.trackFeatureUsed("eq_handle_used");
         }
@@ -1060,6 +1173,7 @@ function addExtra() {
             window.removeEventListener("pointercancel", endScrub);
             flushPendingApplyEQ();
             flushAutoSave();
+            notifyEQCommit("scrub", true);
             if (selectedTouchBandIdx !== null) {
                 syncTouchPill(getCurrentScopeHandleItems(getEffectiveCenter()));
             }
@@ -1217,6 +1331,7 @@ function addExtra() {
                 }
                 flushPendingApplyEQ();
                 flushAutoSave();
+                notifyEQCommit("drag", true);
                 if (!skipRedraw) {
                     drawEQHandles();
                 }
@@ -1374,6 +1489,7 @@ function addExtra() {
             hoveredBandIdx = bandIdx;
             clearTimeout(wheelTipTimer);
             applyHandleValues(bandIdx, null, null, nextQ);
+            notifyEQCommit("wheel", false);
             if (typeof window.trackFeatureUsed === "function") {
                 window.trackFeatureUsed("eq_handle_used");
             }
@@ -1524,6 +1640,7 @@ function addExtra() {
             }
             hoveredBandIdx = bestIdx;
             applyHandleValues(bestIdx, nextFreq, nextGain, null);
+            notifyEQCommit("add-node", true);
             if (typeof window.trackFeatureUsed === "function") {
                 window.trackFeatureUsed("eq_handle_used");
             }
@@ -1557,6 +1674,7 @@ function addExtra() {
 
         hoveredBandIdx = targetIdx;
         applyHandleValues(targetIdx, nextFreq, nextGain, 1);
+        notifyEQCommit("add-node", true);
         if (typeof window.trackFeatureUsed === "function") {
             window.trackFeatureUsed("eq_handle_used");
         }
@@ -1569,11 +1687,52 @@ function addExtra() {
         }, 1200);
     };
 
+    function getCompareOverlayFilters() {
+        if (!eqCompareOverlayScopes) return null;
+        if (eqSession.scope === "L") return buildActiveChannelFilterList(eqCompareOverlayScopes, "L");
+        if (eqSession.scope === "R") return buildActiveChannelFilterList(eqCompareOverlayScopes, "R");
+        return buildActiveChannelFilterList(eqCompareOverlayScopes, "LR");
+    }
+
+    function drawCompareGhostOverlay(center, durationMs) {
+        if (typeof eqOverlayLayer === "undefined" || !eqOverlayLayer || eqOverlayLayer.empty()) return;
+        let cmpFilters = getCompareOverlayFilters();
+        let cmpPts = cmpFilters ? buildEQOverlayData(cmpFilters) : [];
+        let ghostPath = eqOverlayLayer.selectAll("path.eq-compare-line").data(cmpPts.length ? [cmpPts] : []);
+        ghostPath.exit().remove();
+        let ghostSel = ghostPath.enter()
+            .append("path")
+            .attr("class", "eq-compare-line")
+            .merge(ghostPath);
+        if (durationMs) {
+            ghostSel.transition().duration(durationMs).attr("d", d => line(d));
+        } else {
+            ghostSel.attr("d", d => line(d));
+        }
+    }
+
     function drawEQOverlay(durationMs) {
         syncEQOverlayColors();
         if (typeof eqOverlayLayer === "undefined" || !eqOverlayLayer || eqOverlayLayer.empty()) return;
+        let hasCompareGhost = !!eqCompareOverlayScopes;
         if (!eqSession.overlayEnabled) {
-            eqOverlayLayer.selectAll("*").remove();
+            if (!hasCompareGhost) {
+                eqOverlayLayer.selectAll("*").remove();
+            } else {
+                eqOverlayLayer.selectAll("path.eq-overlay-area, path.eq-overlay-line, path.eq-band-preview").remove();
+                let centerOnly = getEffectiveCenter();
+                let refOnly = eqOverlayLayer.selectAll("line.eq-overlay-ref").data([centerOnly]);
+                refOnly.enter()
+                    .append("line")
+                    .attr("class", "eq-overlay-ref")
+                    .merge(refOnly)
+                    .classed("is-bypassed", false)
+                    .attr("x1", pad.l)
+                    .attr("x2", pad.l + W)
+                    .attr("y1", y(centerOnly))
+                    .attr("y2", y(centerOnly));
+                drawCompareGhostOverlay(centerOnly, durationMs);
+            }
             if (dragState && cleanupActiveDrag) {
                 cleanupActiveDrag(null, true);
             } else {
@@ -1623,6 +1782,9 @@ function addExtra() {
         } else {
             areaSel.attr("d", d => areaGen(d));
         }
+
+        // Optional History Tree Compare ghost curve
+        drawCompareGhostOverlay(center, durationMs);
 
         // Main EQ curve stroke: maintains active total EQ shape when Bypassed, dimmed for audio/visual A/B
         let strokePath = eqOverlayLayer.selectAll("path.eq-overlay-line").data(curvePts.length ? [curvePts] : []);
@@ -1683,6 +1845,54 @@ function addExtra() {
         return Math.min(pL, pR);
     }
 
+    function getMasterVolFraction() {
+        let isMuted = volumeIcon && volumeIcon.classList.contains("muted");
+        return (!isMuted && volumeRange)
+            ? Math.max(0, Math.min(1, (parseFloat(volumeRange.value) || 0) / 100))
+            : 0;
+    }
+
+    function profileToAudioChain(profile) {
+        if (!profile || !profile.scopes) {
+            return { L: [], R: [], balance: 0 };
+        }
+        return {
+            L: buildActiveChannelFilterList(profile.scopes, "L"),
+            R: buildActiveChannelFilterList(profile.scopes, "R"),
+            balance: Number.isFinite(Number(profile.balance)) ? Math.max(-10, Math.min(10, Number(profile.balance))) : 0
+        };
+    }
+
+    function computePairAudioGainState(profileA, profileB) {
+        let sr = audioContext ? audioContext.sampleRate : 48000;
+        let chainA = profileToAudioChain(profileA);
+        let chainB = profileToAudioChain(profileB);
+        let volFrac = getMasterVolFraction();
+        if (Equalizer.calc_pair_gain_state) {
+            return Equalizer.calc_pair_gain_state(chainA, chainB, sr, volFrac);
+        }
+        // Fallback if equalizer.js is stale-cached: compute identical BS.1770 K-weighted match & clip guard
+        let autoGainA = Equalizer.calc_loudness_offset ? Equalizer.calc_loudness_offset(chainA.L, chainA.R, sr) : 0;
+        let autoGainB = Equalizer.calc_loudness_offset ? Equalizer.calc_loudness_offset(chainB.L, chainB.R, sr) : 0;
+        let pAL = Equalizer.calc_filters_preamp ? Equalizer.calc_filters_preamp(chainA.L, sr) : 0;
+        let pAR = Equalizer.calc_filters_preamp ? Equalizer.calc_filters_preamp(chainA.R, sr) : 0;
+        let pBL = Equalizer.calc_filters_preamp ? Equalizer.calc_filters_preamp(chainB.L, sr) : 0;
+        let pBR = Equalizer.calc_filters_preamp ? Equalizer.calc_filters_preamp(chainB.R, sr) : 0;
+        let peakA = Math.max(-pAL, -pAR);
+        let peakB = Math.max(-pBL, -pBR);
+        let worstMatchedBoostDb = Math.max(0, peakA + autoGainA, peakB + autoGainB);
+        let masterHeadroomDb = (volFrac > 1e-4) ? (-20 * Math.log10(volFrac)) : 48;
+        let freeHeadroomDb = Math.max(0, masterHeadroomDb - 0.2);
+        let overflowDb = Math.max(0, worstMatchedBoostDb - freeHeadroomDb);
+        return {
+            autoGainA: autoGainA,
+            autoGainB: autoGainB,
+            peakPreampA: Math.min(pAL, pAR),
+            peakPreampB: Math.min(pBL, pBR),
+            sharedSafetyDb: overflowDb > 0 ? -overflowDb : 0
+        };
+    }
+
     // Compute live K-weighted A/B auto-gain and volume-aware Option B shared safety headroom
     function computeAudioGainState() {
         let hasActive = hasAnyActiveFilters(true);
@@ -1692,6 +1902,20 @@ function addExtra() {
         let totalL = getTotalChannelFilters("L", true);
         let totalR = getTotalChannelFilters("R", true);
         let sr = audioContext ? audioContext.sampleRate : 48000;
+        if (Equalizer.calc_pair_gain_state) {
+            let pair = Equalizer.calc_pair_gain_state(
+                { L: [], R: [], balance: 0 },
+                { L: totalL, R: totalR, balance: 0 },
+                sr,
+                getMasterVolFraction()
+            );
+            return {
+                hasActive: true,
+                autoGainDb: pair.autoGainB,
+                sharedSafetyDb: pair.sharedSafetyDb,
+                worstPeakPreamp: pair.peakPreampB
+            };
+        }
         let autoGainDb = (Equalizer.calc_loudness_offset)
             ? Equalizer.calc_loudness_offset(totalL, totalR, sr)
             : 0;
@@ -1701,11 +1925,7 @@ function addExtra() {
         let peakR = -pR;
         let maxNetWetPeakDb = Math.max(peakL + autoGainDb, peakR + autoGainDb);
         let worstMatchedBoostDb = Math.max(0, maxNetWetPeakDb);
-
-        let isMuted = volumeIcon && volumeIcon.classList.contains("muted");
-        let volFraction = (!isMuted && volumeRange)
-            ? Math.max(0, Math.min(1, (parseFloat(volumeRange.value) || 0) / 100))
-            : 0;
+        let volFraction = getMasterVolFraction();
         let masterHeadroomDb = (volFraction > 1e-4) ? (-20 * Math.log10(volFraction)) : 48;
         let freeHeadroomDb = Math.max(0, masterHeadroomDb - 0.2);
         let overflowDb = Math.max(0, worstMatchedBoostDb - freeHeadroomDb);
@@ -2002,6 +2222,7 @@ function addExtra() {
         updateFilterElements();
         eqSession.scopes[eqSession.scope] = readDOMFilters(true);
         applyEQ();
+        notifyEQCommit("remove-band", true);
     });
 
     // Sort filters by frequency in current scope
@@ -2009,6 +2230,7 @@ function addExtra() {
         filtersToElem(elemToFilters(true, true).sort((a, b) =>
             (a.freq || Infinity) - (b.freq || Infinity)));
         applyEQ();
+        notifyEQCommit("sort", true);
     });
 
     // Non-destructive master bypass toggle
@@ -2031,7 +2253,8 @@ function addExtra() {
                 let activeSnap = findActiveSnapshotCurve(prevId);
                 if (activeSnap) removePhone(activeSnap);
             }
-            resetEditorToDefaults({ clearScratchEQ: true });
+            resetEditorToDefaults({ clearScratchEQ: true, reason: "reset" });
+            notifyEQCommit("reset", true);
         });
     }
 
@@ -2481,6 +2704,14 @@ function addExtra() {
         } finally {
             suppressAutoSave = false;
         }
+        if (!suppressHistoryNotify) {
+            emitEQBridge({
+                type: "context",
+                treeKey: "__sandbox__",
+                reason: (options && options.reason) || "reset-defaults",
+                snapshot: buildBridgeSnapshot()
+            });
+        }
     }
 
     function focusPlottedPreset(preset) {
@@ -2523,6 +2754,14 @@ function addExtra() {
         }
         drawEQOverlay(0);
         renderSavedEQList();
+        if (!suppressHistoryNotify) {
+            emitEQBridge({
+                type: "context",
+                treeKey: preset.id,
+                reason: "focus-preset",
+                snapshot: buildBridgeSnapshot()
+            });
+        }
     }
 
     function activateSavedPreset(preset) {
@@ -2537,6 +2776,17 @@ function addExtra() {
         eqSession.editingPresetId = preset.id;
         applyPresetValuesToEditor(preset);
 
+        const emitActivatedContext = () => {
+            if (!suppressHistoryNotify) {
+                emitEQBridge({
+                    type: "context",
+                    treeKey: preset.id,
+                    reason: "activate-preset",
+                    snapshot: buildBridgeSnapshot()
+                });
+            }
+        };
+
         if (!preset.model || preset.model.isSandbox || typeof window.loadHeadphoneByMeta !== "function") {
             eqSession.pickedSandbox = true;
             updateEQPhoneSelect();
@@ -2544,6 +2794,7 @@ function addExtra() {
             mountSnapshotCurve(preset, null, false);
             drawEQOverlay(0);
             renderSavedEQList();
+            emitActivatedContext();
             return;
         }
 
@@ -2560,6 +2811,7 @@ function addExtra() {
                 mountSnapshotCurve(preset, null, false);
                 drawEQOverlay(0);
                 renderSavedEQList();
+                emitActivatedContext();
                 return;
             }
             mountSnapshotCurve(preset, phoneObj, false);
@@ -2568,6 +2820,7 @@ function addExtra() {
             eqPhoneSelect.value = selectKey;
             drawEQOverlay(0);
             renderSavedEQList();
+            emitActivatedContext();
         });
     }
 
@@ -2596,6 +2849,7 @@ function addExtra() {
         }
         savedEQPresets = savedEQPresets.filter(p => p.id !== preset.id);
         persistSavedEQState();
+        emitEQBridge({ type: "delete-preset", presetId: preset.id });
         let existing = findActiveSnapshotCurve(preset.id);
         if (existing) {
             removePhone(existing);
@@ -2691,6 +2945,7 @@ function addExtra() {
                     persistSavedEQState();
                     syncSnapshotCurveName(preset);
                     renderSavedEQList();
+                    emitEQBridge({ type: "rename-preset", presetId: preset.id, presetName: preset.name });
                 }, () => {
                     pill.classList.remove("is-renaming");
                     renderSavedEQList();
@@ -2879,10 +3134,224 @@ function addExtra() {
         setBypassState(false, false);
         applyChannelBalance(parsedBal, false);
         applyEQ();
+        emitEQBridge({
+            type: "context",
+            treeKey: "__sandbox__",
+            reason: "shared-url",
+            snapshot: buildBridgeSnapshot()
+        });
     };
 
     loadSavedEQState();
     renderSavedEQList();
+
+    // Public passthrough bridge for modular EQ Lab (History Tree & future Blind Lab)
+    window.mireEQBridge = {
+        getSnapshot: () => buildBridgeSnapshot(),
+        getScope: () => eqSession.scope,
+        isEqualizerTabActive: () => isEqualizerTabActive(),
+        getPresets: () => savedEQPresets.map(p => ({
+            id: p.id,
+            name: p.name,
+            modelLabel: getPresetModelSubLabel(p),
+            balance: p.balance || 0,
+            scopes: {
+                LR: cloneFilterArray(p.scopes && p.scopes.LR),
+                L: cloneFilterArray(p.scopes && p.scopes.L),
+                R: cloneFilterArray(p.scopes && p.scopes.R)
+            }
+        })),
+        applySnapshot: (snap) => {
+            if (!snap || !snap.scopes) return;
+            clearTimeout(eqHistoryCommitTimer);
+            eqHistoryCommitTimer = null;
+            suppressHistoryNotify = true;
+            try {
+                eqSession.scopes.LR = cloneFilterArray(snap.scopes.LR);
+                eqSession.scopes.L = cloneFilterArray(snap.scopes.L);
+                eqSession.scopes.R = cloneFilterArray(snap.scopes.R);
+                filtersToElem(eqSession.scopes[eqSession.scope] || eqSession.scopes.LR);
+                applyChannelBalance(Number.isFinite(Number(snap.balance)) ? Number(snap.balance) : 0, false);
+                if (hasAnyActiveFilters(true) && !eqSession.overlayEnabled && !eqSession.overlayDismissed) {
+                    eqSession.overlayEnabled = true;
+                    syncEqOverlayButton();
+                }
+                applyEQ();
+                flushPendingApplyEQ();
+                if (eqSession.editingPresetId) {
+                    scheduleAutoSave(false, true);
+                }
+            } finally {
+                suppressHistoryNotify = false;
+            }
+        },
+        createPresetFromSnapshot: (name, scopes, balance) => {
+            if (!scopes) return null;
+            flushPendingApplyEQ();
+            flushAutoSave();
+            let phoneObj = eqSession.pickedSandbox ? null : resolveEditorBasePhone();
+            syncCustomEqCounterFloor();
+            let cleanName = String(name || "").trim() || ("CUSTOM EQ " + customEqCounter);
+            let preset = {
+                id: "eq_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+                name: cleanName,
+                scopes: {
+                    LR: cloneFilterArray(scopes.LR),
+                    L: cloneFilterArray(scopes.L),
+                    R: cloneFilterArray(scopes.R)
+                },
+                balance: Number.isFinite(Number(balance)) ? Math.max(-10, Math.min(10, Number(balance))) : 0,
+                model: captureCurrentModelMeta(phoneObj || null)
+            };
+            customEqCounter++;
+            savedEQPresets.push(preset);
+            persistSavedEQState();
+            mountSnapshotCurve(preset, phoneObj || null, false);
+            renderSavedEQList(true);
+            return { id: preset.id, name: preset.name, modelLabel: getPresetModelSubLabel(preset) };
+        },
+        setCompareOverlay: (scopesOrNull) => {
+            eqCompareOverlayScopes = scopesOrNull ? {
+                LR: cloneFilterArray(scopesOrNull.LR),
+                L: cloneFilterArray(scopesOrNull.L),
+                R: cloneFilterArray(scopesOrNull.R)
+            } : null;
+            drawEQOverlay(0);
+        },
+        computePairLoudness: (profileA, profileB) => computePairAudioGainState(profileA, profileB),
+        startBlindAudio: ({ profileA, profileB, initialSlot, masked }) => {
+            blindAudioState.active = true;
+            blindAudioState.slot = initialSlot === "B" ? "B" : "A";
+            blindAudioState.masked = !!masked;
+            blindAudioState.profileA = profileA ? {
+                scopes: {
+                    LR: cloneFilterArray(profileA.scopes && profileA.scopes.LR),
+                    L: cloneFilterArray(profileA.scopes && profileA.scopes.L),
+                    R: cloneFilterArray(profileA.scopes && profileA.scopes.R)
+                },
+                balance: Number.isFinite(Number(profileA.balance)) ? Number(profileA.balance) : 0
+            } : { scopes: { LR: [], L: [], R: [] }, balance: 0 };
+            blindAudioState.profileB = profileB ? {
+                scopes: {
+                    LR: cloneFilterArray(profileB.scopes && profileB.scopes.LR),
+                    L: cloneFilterArray(profileB.scopes && profileB.scopes.L),
+                    R: cloneFilterArray(profileB.scopes && profileB.scopes.R)
+                },
+                balance: Number.isFinite(Number(profileB.balance)) ? Number(profileB.balance) : 0
+            } : { scopes: { LR: [], L: [], R: [] }, balance: 0 };
+
+            syncBlindMaskUI();
+            syncStereoRailFromProfile("A", blindAudioState.profileA);
+            syncStereoRailFromProfile("B", blindAudioState.profileB);
+            syncDownstreamBalanceForMode();
+            syncAudioGainTargets(false);
+            return computePairAudioGainState(blindAudioState.profileA, blindAudioState.profileB);
+        },
+        selectBlindSlot: (slot) => {
+            if (!blindAudioState.active) return;
+            blindAudioState.slot = slot === "B" ? "B" : "A";
+            syncAudioGainTargets(false);
+        },
+        setBlindMasked: (masked) => {
+            blindAudioState.masked = !!masked;
+            syncBlindMaskUI();
+        },
+        stopBlindAudio: () => {
+            if (!blindAudioState.active) return;
+            blindAudioState.active = false;
+            blindAudioState.masked = false;
+            blindAudioState.profileA = null;
+            blindAudioState.profileB = null;
+            syncBlindMaskUI();
+            syncWetFilterChain();
+            syncDownstreamBalanceForMode();
+            syncAudioGainTargets(false);
+        },
+        getAudioState: () => {
+            const isVisibleEl = (el) => !!(el && !el.classList.contains("hidden") && el.offsetParent !== null);
+            const smRoot = document.getElementById("mire-stem-mixer");
+            const smPlayBtn = smRoot ? smRoot.querySelector(".sm-console-play-btn") : null;
+            const smTitleEl = smRoot ? smRoot.querySelector(".sm-console-track-name") : null;
+            const smTitle = smTitleEl ? (smTitleEl.textContent || "").trim() : "";
+            const smActive = isVisibleEl(smRoot) && isVisibleEl(smPlayBtn) && smTitle && smTitle !== "No Track";
+
+            const mpRoot = document.getElementById("mire-music-player");
+            const mpPlayBtn = mpRoot ? mpRoot.querySelector(".mp-play-btn") : null;
+            const mpTitleEl = mpRoot ? mpRoot.querySelector(".mp-np-title") : null;
+            const mpTitle = mpTitleEl ? (mpTitleEl.textContent || "").trim() : "";
+            const mpActive = isVisibleEl(mpRoot) && mpPlayBtn && mpTitle &&
+                !/^(no track|nothing playing|select a track)/i.test(mpTitle);
+
+            const isExternalPlaying = !!(currentAudio && currentAudio !== demoAudio);
+            if ((isExternalPlaying || smActive) && smActive) {
+                return {
+                    isPlaying: !!isPlayingAudio,
+                    source: "stems",
+                    trackLabel: smTitle,
+                    currentTime: 0,
+                    duration: 0,
+                    seekable: false
+                };
+            }
+            if ((isExternalPlaying || mpActive) && mpActive) {
+                const mpAudio = window.__mireMusicPlayerAudio || (isExternalPlaying ? currentAudio : null);
+                const dur = (mpAudio && isFinite(mpAudio.duration) && mpAudio.duration > 0) ? mpAudio.duration : 0;
+                const cur = (mpAudio && isFinite(mpAudio.currentTime) && mpAudio.currentTime >= 0) ? mpAudio.currentTime : 0;
+                return {
+                    isPlaying: !!isPlayingAudio,
+                    source: "music",
+                    trackLabel: mpTitle,
+                    currentTime: cur,
+                    duration: dur,
+                    seekable: dur > 0
+                };
+            }
+            let eqTrack = document.querySelector("div.extra-panel .eq-track");
+            let selectedOpt = eqTrack && eqTrack.options ? eqTrack.options[eqTrack.selectedIndex] : null;
+            let trackLabel = selectedOpt ? (selectedOpt.textContent || "").trim() : "Pink Noise";
+            const activeEl = (!toneGenActive && demoAudio) ? demoAudio : null;
+            const dur = (activeEl && isFinite(activeEl.duration) && activeEl.duration > 0) ? activeEl.duration : 0;
+            const cur = (activeEl && isFinite(activeEl.currentTime) && activeEl.currentTime >= 0) ? activeEl.currentTime : 0;
+            return {
+                isPlaying: !!isPlayingAudio,
+                source: "demo",
+                isToneGen: !!toneGenActive,
+                trackLabel: trackLabel || "Pink Noise",
+                currentTime: cur,
+                duration: dur,
+                seekable: !toneGenActive && dur > 0
+            };
+        },
+        seekActiveAudio: (sec) => {
+            const state = window.mireEQBridge.getAudioState();
+            let el = null;
+            if (state.source === "music") {
+                el = window.__mireMusicPlayerAudio || (currentAudio && currentAudio !== demoAudio ? currentAudio : null);
+            } else if (state.source === "demo" && !toneGenActive) {
+                el = demoAudio || currentAudio;
+            }
+            if (!el || !isFinite(el.duration) || el.duration <= 0) return;
+            const clamped = Math.max(0, Math.min(el.duration - 0.05, Number(sec) || 0));
+            el.currentTime = clamped;
+        },
+        toggleDemoPlay: () => {
+            let audioState = window.mireEQBridge.getAudioState();
+            if (audioState.source === "stems") {
+                let smBtn = document.querySelector("#mire-stem-mixer .sm-console-play-btn");
+                if (smBtn) { smBtn.click(); return; }
+            } else if (audioState.source === "music") {
+                let mpBtn = document.querySelector("#mire-music-player .mp-play-btn");
+                if (mpBtn) { mpBtn.click(); return; }
+            }
+            let playBtn = document.getElementById("play-button");
+            if (playBtn) playBtn.click();
+        },
+        subscribe: (fn) => {
+            if (typeof fn !== "function") return () => {};
+            eqBridgeListeners.add(fn);
+            return () => eqBridgeListeners.delete(fn);
+        }
+    };
 
     // Save filters: saves new CUSTOM EQ preset in sidebar + plots snapshot curve in bottom table
     document.querySelector("div.extra-eq button.save-filters").addEventListener("click", () => {
@@ -2904,6 +3373,7 @@ function addExtra() {
             .filter(q => q && q.eqParent && q.eqParent.eq === q && !q.isEQSnapshot)
             .forEach(q => removePhone(q));
 
+        let prevTreeKey = eqSession.editingPresetId || "__sandbox__";
         syncCustomEqCounterFloor();
         let preset = {
             id: "eq_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
@@ -2923,6 +3393,14 @@ function addExtra() {
         mountSnapshotCurve(preset, phoneObj || null, eqSession.bypassed);
         drawEQOverlay(0);
         renderSavedEQList(true);
+        emitEQBridge({
+            type: "save-preset",
+            fromTreeKey: prevTreeKey,
+            toTreeKey: preset.id,
+            presetId: preset.id,
+            presetName: preset.name,
+            snapshot: buildBridgeSnapshot()
+        });
         if (typeof window.trackFeatureUsed === "function") {
             window.trackFeatureUsed("eq_saved");
         }
@@ -2998,6 +3476,7 @@ function addExtra() {
                     filtersToElem(assignImportedSlots(parsed[eqSession.scope]));
                 }
                 applyEQ();
+                notifyEQCommit("import", true);
             } else {
                 alert("Parse filters file failed: no filter found.");
             }
@@ -3441,7 +3920,7 @@ function addExtra() {
                 ctx.clip();
 
                 let colors = getThemeSpectrumColors();
-                let isPre = (fftMode === "pre");
+                let isPre = (fftMode === "pre") || (blindAudioState.active && blindAudioState.masked);
                 let analyser = isPre ? preAnalyser : postAnalyser;
                 let rawBuf = isPre ? fftPreDbRaw : fftPostDbRaw;
                 let vals = isPre ? fftPreVals : fftPostVals;
@@ -3557,10 +4036,12 @@ function addExtra() {
         let rightGain = Math.pow(10, rightDb / 20);
         let now = audioContext.currentTime;
 
-        leftChannel.gain.cancelScheduledValues(now);
-        leftChannel.gain.setTargetAtTime(leftGain, now, 0.008);
-        rightChannel.gain.cancelScheduledValues(now);
-        rightChannel.gain.setTargetAtTime(rightGain, now, 0.008);
+        if (!blindAudioState.active) {
+            leftChannel.gain.cancelScheduledValues(now);
+            leftChannel.gain.setTargetAtTime(leftGain, now, 0.008);
+            rightChannel.gain.cancelScheduledValues(now);
+            rightChannel.gain.setTargetAtTime(rightGain, now, 0.008);
+        }
 
         if (volLeftInput) volLeftInput.value = leftDb === 0 ? "0" : leftDb.toFixed(1);
         if (volRightInput) volRightInput.value = rightDb === 0 ? "0" : rightDb.toFixed(1);
@@ -3568,6 +4049,7 @@ function addExtra() {
 
         if (shouldAutoSave) {
             scheduleAutoSave(false, false);
+            notifyEQCommit("balance", false);
             if (typeof window.syncShareUrl === "function") {
                 window.syncShareUrl();
             }
@@ -3594,12 +4076,72 @@ function addExtra() {
         });
     }
 
-    // Parallel Dry/Wet Biquad Filter Engine (in-place parameter ramping + click-free A/B crossfade)
+    // Parallel Dual-Rail Biquad Filter Engine (Normal Dry/Wet + Blind Lab Bus A / Bus B click-free crossfade)
     let activeSourceNode = null;
     let activeSourceBridges = [];
     let wetNodesL = [];
     let wetNodesR = [];
     let currentWetSig = "";
+    let altNodesL = [];
+    let altNodesR = [];
+    let currentAltSig = "";
+
+    function syncBlindMaskUI() {
+        let locked = !!(blindAudioState.active && blindAudioState.masked);
+        let extraEqEl = document.querySelector("div.extra-panel > div.extra-eq");
+        if (extraEqEl) {
+            extraEqEl.classList.toggle("is-blind-locked", locked);
+        }
+        let graphWrap = document.querySelector("div.graph-svg-wrap") || document.querySelector("div.graph-sizer");
+        if (graphWrap) {
+            graphWrap.classList.toggle("is-blind-locked", locked);
+        }
+        if (locked) {
+            if (dragState && cleanupActiveDrag) {
+                cleanupActiveDrag(null, true);
+            } else {
+                dragState = null;
+                activeDragIdx = null;
+            }
+            hoveredBandIdx = null;
+            closeTouchPill(true);
+            syncSidebarHandleHighlight(null);
+        }
+        drawEQOverlay(0);
+    }
+
+    function applyRailBalance(balGainL, balGainR, balDb) {
+        let bal = Math.max(-10, Math.min(10, parseFloat(balDb) || 0));
+        let leftDb = bal > 0 ? -bal : 0;
+        let rightDb = bal < 0 ? bal : 0;
+        let now = audioContext.currentTime;
+        balGainL.gain.cancelScheduledValues(now);
+        balGainL.gain.setTargetAtTime(Math.pow(10, leftDb / 20), now, 0.006);
+        balGainR.gain.cancelScheduledValues(now);
+        balGainR.gain.setTargetAtTime(Math.pow(10, rightDb / 20), now, 0.006);
+    }
+
+    function syncDownstreamBalanceForMode() {
+        let now = audioContext.currentTime;
+        if (blindAudioState.active) {
+            // Keep downstream balance neutral; each parallel rail applies its own profile balance
+            leftChannel.gain.cancelScheduledValues(now);
+            leftChannel.gain.setTargetAtTime(1, now, 0.006);
+            rightChannel.gain.cancelScheduledValues(now);
+            rightChannel.gain.setTargetAtTime(1, now, 0.006);
+        } else {
+            // Reset rail balances to unity and restore editor channel balance downstream
+            applyRailBalance(wetBalL, wetBalR, 0);
+            applyRailBalance(altBalL, altBalR, 0);
+            let bal = Math.max(-10, Math.min(10, parseFloat(eqSession.balance) || 0));
+            let leftDb = bal > 0 ? -bal : 0;
+            let rightDb = bal < 0 ? bal : 0;
+            leftChannel.gain.cancelScheduledValues(now);
+            leftChannel.gain.setTargetAtTime(Math.pow(10, leftDb / 20), now, 0.008);
+            rightChannel.gain.cancelScheduledValues(now);
+            rightChannel.gain.setTargetAtTime(Math.pow(10, rightDb / 20), now, 0.008);
+        }
+    }
 
     function toWebAudioFilterType(type) {
         if (type === "LSQ") return "lowshelf";
@@ -3619,40 +4161,52 @@ function addExtra() {
     }
 
     function syncAudioGainTargets(immediate) {
-        let state = computeAudioGainState();
         let now = audioContext.currentTime;
-        let dryTarget = (eqSession.bypassed || !state.hasActive) ? 1 : 0;
-        let wetTarget = (!eqSession.bypassed && state.hasActive) ? Math.pow(10, state.autoGainDb / 20) : 0;
-        let safetyTarget = Math.pow(10, state.sharedSafetyDb / 20);
+        let dryTarget, wetTarget, altTarget, safetyTarget;
+
+        if (blindAudioState.active) {
+            let pair = computePairAudioGainState(blindAudioState.profileA, blindAudioState.profileB);
+            dryTarget = 0;
+            wetTarget = blindAudioState.slot === "A" ? Math.pow(10, pair.autoGainA / 20) : 0;
+            altTarget = blindAudioState.slot === "B" ? Math.pow(10, pair.autoGainB / 20) : 0;
+            safetyTarget = Math.pow(10, pair.sharedSafetyDb / 20);
+        } else {
+            let state = computeAudioGainState();
+            dryTarget = (eqSession.bypassed || !state.hasActive) ? 1 : 0;
+            wetTarget = (!eqSession.bypassed && state.hasActive) ? Math.pow(10, state.autoGainDb / 20) : 0;
+            altTarget = 0;
+            safetyTarget = Math.pow(10, state.sharedSafetyDb / 20);
+        }
 
         dryGain.gain.cancelScheduledValues(now);
         wetGain.gain.cancelScheduledValues(now);
+        altGain.gain.cancelScheduledValues(now);
         safetyGain.gain.cancelScheduledValues(now);
 
         if (immediate) {
             dryGain.gain.setValueAtTime(dryTarget, now);
             wetGain.gain.setValueAtTime(wetTarget, now);
+            altGain.gain.setValueAtTime(altTarget, now);
             safetyGain.gain.setValueAtTime(safetyTarget, now);
         } else {
-            // Smooth 7 ms time-constant (~21 ms settle): click-free and immune to rapid A/B clicks
-            dryGain.gain.setTargetAtTime(dryTarget, now, 0.007);
-            wetGain.gain.setTargetAtTime(wetTarget, now, 0.007);
-            safetyGain.gain.setTargetAtTime(safetyTarget, now, 0.007);
+            // Smooth 6-7 ms time-constant (~18-21 ms settle): click-free and immune to rapid A/B clicks
+            let tau = blindAudioState.active ? 0.006 : 0.007;
+            dryGain.gain.setTargetAtTime(dryTarget, now, tau);
+            wetGain.gain.setTargetAtTime(wetTarget, now, tau);
+            altGain.gain.setTargetAtTime(altTarget, now, tau);
+            safetyGain.gain.setTargetAtTime(safetyTarget, now, tau);
         }
     }
 
-    function syncWetFilterChain() {
-        let rawL = getScopeFilters("LR", true, true).concat(getScopeFilters("L", true, true));
-        let rawR = getScopeFilters("LR", true, true).concat(getScopeFilters("R", true, true));
+    function syncStereoBiquadRail(rail, rawL, rawR) {
         let paramsL = rawL.map(sanitizeBiquadParams);
         let paramsR = rawR.map(sanitizeBiquadParams);
         let sig = "L:" + paramsL.map(p => p.type).join(",") + "|R:" + paramsR.map(p => p.type).join(",");
         let now = audioContext.currentTime;
 
-        if (sig === currentWetSig && wetNodesL.length === paramsL.length && wetNodesR.length === paramsR.length) {
-            // Update filter coefficients smoothly in-place without disconnecting nodes
-            for (let i = 0; i < wetNodesL.length; i++) {
-                let p = paramsL[i], n = wetNodesL[i];
+        if (sig === rail.sig && rail.nodesL.length === paramsL.length && rail.nodesR.length === paramsR.length) {
+            for (let i = 0; i < rail.nodesL.length; i++) {
+                let p = paramsL[i], n = rail.nodesL[i];
                 n.frequency.cancelScheduledValues(now);
                 n.Q.cancelScheduledValues(now);
                 n.gain.cancelScheduledValues(now);
@@ -3660,8 +4214,8 @@ function addExtra() {
                 n.Q.setTargetAtTime(p.q, now, 0.012);
                 n.gain.setTargetAtTime(p.gain, now, 0.012);
             }
-            for (let i = 0; i < wetNodesR.length; i++) {
-                let p = paramsR[i], n = wetNodesR[i];
+            for (let i = 0; i < rail.nodesR.length; i++) {
+                let p = paramsR[i], n = rail.nodesR[i];
                 n.frequency.cancelScheduledValues(now);
                 n.Q.cancelScheduledValues(now);
                 n.gain.cancelScheduledValues(now);
@@ -3672,16 +4226,15 @@ function addExtra() {
             return;
         }
 
-        // Structural change (band count/types altered): rebuild L/R chains between wetInputSplit & wetOutputMerge
-        try { wetInputSplit.disconnect(); } catch (_) {}
-        wetNodesL.forEach(n => { try { n.disconnect(); } catch (_) {} });
-        wetNodesR.forEach(n => { try { n.disconnect(); } catch (_) {} });
-        wetNodesL = [];
-        wetNodesR = [];
-        currentWetSig = sig;
+        try { rail.inputSplit.disconnect(); } catch (_) {}
+        rail.nodesL.forEach(n => { try { n.disconnect(); } catch (_) {} });
+        rail.nodesR.forEach(n => { try { n.disconnect(); } catch (_) {} });
+        rail.nodesL = [];
+        rail.nodesR = [];
+        rail.sig = sig;
 
         if (paramsL.length) {
-            let tailL = wetInputSplit;
+            let tailL = rail.inputSplit;
             paramsL.forEach((p, idx) => {
                 let node = audioContext.createBiquadFilter();
                 node.type = p.type;
@@ -3690,16 +4243,16 @@ function addExtra() {
                 node.gain.value = p.gain;
                 if (idx === 0) tailL.connect(node, 0);
                 else tailL.connect(node);
-                wetNodesL.push(node);
+                rail.nodesL.push(node);
                 tailL = node;
             });
-            tailL.connect(wetOutputMerge, 0, 0);
+            tailL.connect(rail.balL);
         } else {
-            wetInputSplit.connect(wetOutputMerge, 0, 0);
+            rail.inputSplit.connect(rail.balL, 0);
         }
 
         if (paramsR.length) {
-            let tailR = wetInputSplit;
+            let tailR = rail.inputSplit;
             paramsR.forEach((p, idx) => {
                 let node = audioContext.createBiquadFilter();
                 node.type = p.type;
@@ -3708,13 +4261,36 @@ function addExtra() {
                 node.gain.value = p.gain;
                 if (idx === 0) tailR.connect(node, 1);
                 else tailR.connect(node);
-                wetNodesR.push(node);
+                rail.nodesR.push(node);
                 tailR = node;
             });
-            tailR.connect(wetOutputMerge, 0, 1);
+            tailR.connect(rail.balR);
         } else {
-            wetInputSplit.connect(wetOutputMerge, 1, 1);
+            rail.inputSplit.connect(rail.balR, 1);
         }
+    }
+
+    const wetRailRef = { inputSplit: wetInputSplit, balL: wetBalL, balR: wetBalR, nodesL: wetNodesL, nodesR: wetNodesR, sig: currentWetSig };
+    const altRailRef = { inputSplit: altInputSplit, balL: altBalL, balR: altBalR, nodesL: altNodesL, nodesR: altNodesR, sig: currentAltSig };
+
+    function syncStereoRailFromProfile(slot, profile) {
+        let scopes = (profile && profile.scopes) || { LR: [], L: [], R: [] };
+        let rawL = (scopes.LR || []).concat(scopes.L || []);
+        let rawR = (scopes.LR || []).concat(scopes.R || []);
+        let ref = slot === "B" ? altRailRef : wetRailRef;
+        syncStereoBiquadRail(ref, rawL, rawR);
+        applyRailBalance(ref.balL, ref.balR, profile ? profile.balance : 0);
+    }
+
+    function syncWetFilterChain() {
+        if (blindAudioState.active) {
+            syncStereoRailFromProfile("A", blindAudioState.profileA);
+            syncStereoRailFromProfile("B", blindAudioState.profileB);
+            return;
+        }
+        let rawL = getScopeFilters("LR", true, true).concat(getScopeFilters("L", true, true));
+        let rawR = getScopeFilters("LR", true, true).concat(getScopeFilters("R", true, true));
+        syncStereoBiquadRail(wetRailRef, rawL, rawR);
     }
 
     function applyFilters(audioCtx, inputNode) {
@@ -3966,6 +4542,7 @@ function addExtra() {
                 currentSource = demoSource;
                 if (currentSource) updateAudioFilters();
             }
+            emitEQBridge({ type: "audio-state" });
         });
 
         toneGeneratorSlider.addEventListener("input", () => {
@@ -4022,6 +4599,7 @@ function addExtra() {
                     window.trackFeatureUsed("eq_demo_played", eqTrack ? eqTrack.value : "pink");
                 }
             }
+            emitEQBridge({ type: "audio-state" });
         });
 
         window.mireAudioBridge = {
@@ -4076,6 +4654,7 @@ function addExtra() {
                     isPlayingAudio = false;
                     stopFftLoop(true);
                 }
+                emitEQBridge({ type: "audio-state" });
             },
             releaseExternalAudio: (audioEl) => {
                 if (currentAudio === audioEl) {
@@ -4086,6 +4665,7 @@ function addExtra() {
                     if (currentSource) applyFilters(audioContext, currentSource);
                 }
                 if (externalYieldCallback) externalYieldCallback = null;
+                emitEQBridge({ type: "audio-state" });
             },
             getVolume: () => {
                 const muted = volumeIcon ? volumeIcon.classList.contains("muted") : false;

@@ -196,6 +196,10 @@ doc.html(`
                 <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
                 <span>Music Player</span>
               </button>
+              <button type="button" id="open-eq-lab" class="music-player-btn eq-lab-btn" title="Open EQ Lab (History Tree &amp; Advanced EQ Tools)">
+                <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M6 3a3 3 0 1 0 2 5.236V15.764a3 3 0 1 0 2 0V13h5a3 3 0 0 0 3-3V8.236a3 3 0 1 0-2 0V10a1 1 0 0 1-1 1h-5V8.236A3 3 0 0 0 6 3zm0 2a1 1 0 1 1 0 2 1 1 0 0 1 0-2zm12 0a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM6 17a1 1 0 1 1 0 2 1 1 0 0 1 0-2z"/></svg>
+                <span>EQ Lab</span>
+              </button>
             </div>
             <div class="extra-upload">
               <div class="eq-title-row">

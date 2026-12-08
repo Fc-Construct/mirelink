@@ -353,6 +353,38 @@ g.eq-overlay-layer path.eq-overlay-line.is-flat {
   stroke-width: 1.15px;
 }
 
+g.eq-overlay-layer path.eq-compare-line {
+  fill: none;
+  stroke: #f59e0b;
+  stroke-width: 1.75px;
+  stroke-dasharray: 5, 4;
+  opacity: 0.85;
+  pointer-events: none;
+}
+
+body.theme-default g.eq-overlay-layer path.eq-compare-line,
+body.theme-contrast g.eq-overlay-layer path.eq-compare-line {
+  stroke: #d97706;
+}
+
+/* Freeze sidebar EQ & graph interaction while an active Blind Test is running (no blur) */
+div.extra-panel > div.extra-eq.is-blind-locked div.select-eq-phone,
+div.extra-panel > div.extra-eq.is-blind-locked div.eq-scope-row,
+div.extra-panel > div.extra-eq.is-blind-locked div.filters,
+div.extra-panel > div.extra-eq.is-blind-locked div.filters-button,
+div.extra-panel > div.extra-eq.is-blind-locked div.eq-saved-section,
+div.extra-panel > div.extra-eq.is-blind-locked div.extra-balance {
+  opacity: 0.58;
+  pointer-events: none;
+  user-select: none;
+  transition: opacity 150ms ease;
+}
+
+div.graph-svg-wrap.is-blind-locked,
+div.graph-sizer.is-blind-locked {
+  pointer-events: none;
+}
+
 g.eq-overlay-layer path.eq-band-preview {
   fill: var(--eq-overlay-fill);
   stroke: var(--eq-overlay-color);
@@ -477,17 +509,22 @@ div.extra-panel > div.extra-eq {
 
 div.extra-panel > div.extra-music-player {
   margin: 0 0 14px 0;
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
 }
 
 div.extra-panel > div.extra-music-player > button.music-player-btn {
-  width: 100%;
+  flex: 1 1 0;
+  min-width: 0;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: 6px;
   margin-bottom: 0 !important;
-  padding: 0.65em 0.75em;
+  padding: 0.65em 0.6em;
   font-weight: 600;
+  white-space: nowrap;
   background-color: var(--background-color);
   border: 1px solid var(--background-color-contrast-more);
   color: var(--font-color-primary);

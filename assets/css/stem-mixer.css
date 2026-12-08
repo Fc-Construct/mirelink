@@ -629,6 +629,73 @@ body.theme-contrast #mire-stem-mixer {
   padding: 2px 0 6px 0;
 }
 
+#mire-stem-mixer .sm-setup-cta-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Session Recent Splits Bar (Setup View) */
+#mire-stem-mixer .sm-recent-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background-color: var(--sm-strip-bg);
+  border: 1px solid var(--background-color-contrast-more);
+  overflow-x: auto;
+}
+
+#mire-stem-mixer .sm-recent-bar.hidden {
+  display: none !important;
+}
+
+#mire-stem-mixer .sm-recent-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--font-color-inputs);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+#mire-stem-mixer .sm-recent-chips {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+#mire-stem-mixer button.sm-recent-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 190px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--background-color-contrast-more);
+  background-color: var(--background-color);
+  color: var(--font-color-primary);
+  font-family: inherit;
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: border-color 0.12s ease, color 0.12s ease;
+}
+
+#mire-stem-mixer button.sm-recent-chip:hover {
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+}
+
+#mire-stem-mixer button.sm-recent-chip .sm-chip-tag {
+  font-size: 10px;
+  color: var(--font-color-inputs);
+}
+
 #mire-stem-mixer .sm-progress-box {
   display: flex;
   flex-direction: column;
@@ -694,6 +761,89 @@ body.theme-contrast #mire-stem-mixer {
   flex-direction: column;
   min-width: 0;
   flex: 1 1 180px;
+  gap: 2px;
+}
+
+#mire-stem-mixer .sm-console-track-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+#mire-stem-mixer .sm-session-select {
+  max-width: 220px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  border: 1px solid var(--background-color-contrast-more);
+  background-color: var(--background-color);
+  color: var(--font-color-primary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  outline: none;
+}
+
+#mire-stem-mixer .sm-session-select:hover,
+#mire-stem-mixer .sm-session-select:focus {
+  border-color: var(--accent-color);
+}
+
+#mire-stem-mixer .sm-session-select.hidden {
+  display: none !important;
+}
+
+/* Download WAV/FLAC Dropdown */
+#mire-stem-mixer .sm-download-wrap {
+  position: relative;
+}
+
+#mire-stem-mixer .sm-download-menu {
+  position: absolute;
+  top: calc(100% + 5px);
+  right: 0;
+  min-width: 172px;
+  padding: 4px;
+  border-radius: 6px;
+  background-color: var(--background-color);
+  border: 1px solid var(--background-color-contrast-more);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.42);
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  z-index: 35;
+}
+
+#mire-stem-mixer .sm-download-menu.hidden {
+  display: none !important;
+}
+
+#mire-stem-mixer button.sm-download-opt {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
+  width: 100%;
+  padding: 6px 9px;
+  border: none;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--font-color-primary);
+  font-family: inherit;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease;
+}
+
+#mire-stem-mixer button.sm-download-opt span {
+  font-size: 10.5px;
+  color: var(--font-color-inputs);
+}
+
+#mire-stem-mixer button.sm-download-opt:hover {
+  background-color: var(--sm-hover-bg);
 }
 
 #mire-stem-mixer .sm-console-track-name {

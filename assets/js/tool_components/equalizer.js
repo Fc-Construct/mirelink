@@ -181,18 +181,22 @@ Equalizer = (function() {
     const LOUDNESS_K_WEIGHT_SUM = LOUDNESS_K_WEIGHTS.reduce((a, b) => a + b, 0);
 
     // Returns dB trim needed to match perceived loudness of active stereo EQ chains against flat bypass
-    let calc_loudness_offset = function (filtersL, filtersR, sampleRate) {
+    let calc_loudness_offset = function (filtersL, filtersR, sampleRate, balanceDb) {
         let coeffsL = filters_to_coeffs(filtersL || [], sampleRate);
         let coeffsR = filters_to_coeffs(filtersR || [], sampleRate);
-        if (!coeffsL.length && !coeffsR.length) return 0;
+        let bal = Number.isFinite(Number(balanceDb)) ? Math.max(-10, Math.min(10, Number(balanceDb))) : 0;
+        let balGainL = bal > 0 ? Math.pow(10, -bal / 10) : 1; // power ratio (dB/10)
+        let balGainR = bal < 0 ? Math.pow(10, bal / 10) : 1;
+
+        if (!coeffsL.length && !coeffsR.length && Math.abs(bal) < 0.05) return 0;
 
         let gainsL = coeffsL.length ? calc_gains(LOUDNESS_FREQS, coeffsL, sampleRate) : null;
         let gainsR = coeffsR.length ? calc_gains(LOUDNESS_FREQS, coeffsR, sampleRate) : null;
 
         let weightedPowerSum = 0;
         for (let i = 0; i < LOUDNESS_FREQS.length; ++i) {
-            let pL = gainsL ? Math.pow(10, gainsL[i] / 10) : 1;
-            let pR = gainsR ? Math.pow(10, gainsR[i] / 10) : 1;
+            let pL = (gainsL ? Math.pow(10, gainsL[i] / 10) : 1) * balGainL;
+            let pR = (gainsR ? Math.pow(10, gainsR[i] / 10) : 1) * balGainR;
             weightedPowerSum += LOUDNESS_K_WEIGHTS[i] * 0.5 * (pL + pR);
         }
 
@@ -200,6 +204,49 @@ Equalizer = (function() {
         if (!isFinite(powerRatio) || powerRatio <= 1e-6) return 0;
         let offsetDb = -10 * Math.log10(powerRatio);
         return Math.max(-24, Math.min(12, offsetDb));
+    };
+
+    // Unified app-wide pair-wise BS.1770-4 K-weighted loudness matching & shared anti-clipping headroom
+    // Used identically for normal Flat vs. EQ bypass and Blind Lab Profile A vs. Profile B
+    let calc_pair_gain_state = function (chainA, chainB, sampleRate, masterVolFraction) {
+        let sr = sampleRate || config.DefaultSampleRate;
+        let aL = (chainA && chainA.L) || [];
+        let aR = (chainA && chainA.R) || [];
+        let aBal = (chainA && Number.isFinite(Number(chainA.balance))) ? Number(chainA.balance) : 0;
+
+        let bL = (chainB && chainB.L) || [];
+        let bR = (chainB && chainB.R) || [];
+        let bBal = (chainB && Number.isFinite(Number(chainB.balance))) ? Number(chainB.balance) : 0;
+
+        let autoGainA = calc_loudness_offset(aL, aR, sr, aBal);
+        let autoGainB = calc_loudness_offset(bL, bR, sr, bBal);
+
+        let pAL = calc_filters_preamp(aL, sr);
+        let pAR = calc_filters_preamp(aR, sr);
+        let pBL = calc_filters_preamp(bL, sr);
+        let pBR = calc_filters_preamp(bR, sr);
+
+        let peakA = Math.max(-pAL, -pAR);
+        let peakB = Math.max(-pBL, -pBR);
+
+        let maxNetPeakA = peakA + autoGainA;
+        let maxNetPeakB = peakB + autoGainB;
+        let worstMatchedBoostDb = Math.max(0, maxNetPeakA, maxNetPeakB);
+
+        let volFrac = Number.isFinite(Number(masterVolFraction))
+            ? Math.max(0, Math.min(1, Number(masterVolFraction)))
+            : 1;
+        let masterHeadroomDb = (volFrac > 1e-4) ? (-20 * Math.log10(volFrac)) : 48;
+        let freeHeadroomDb = Math.max(0, masterHeadroomDb - 0.2);
+        let overflowDb = Math.max(0, worstMatchedBoostDb - freeHeadroomDb);
+
+        return {
+            autoGainA: autoGainA,
+            autoGainB: autoGainB,
+            peakPreampA: Math.min(pAL, pAR),
+            peakPreampB: Math.min(pBL, pBR),
+            sharedSafetyDb: overflowDb > 0 ? -overflowDb : 0
+        };
     };
 
     /* AutoEQ disabled for MIRE workflow (preserved for future use)
@@ -325,6 +372,7 @@ Equalizer = (function() {
         calc_preamp,
         calc_filters_preamp,
         calc_loudness_offset,
+        calc_pair_gain_state,
         apply,
         as_graphic_eq
         // autoeq

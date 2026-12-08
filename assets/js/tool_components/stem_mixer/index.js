@@ -7,6 +7,7 @@ import {
     isDesktop,
     notify,
     formatTimeShort,
+    escapeHtml,
     suggestBestClipWindow,
     sliceAudioBuffer
 } from "./constants.js";
@@ -14,7 +15,8 @@ import { loadWindowState, saveWindowState, applyWindowGeometry, bringMixerToFron
 import { createStemAudioBus } from "./audioBus.js";
 import { createWaveformPicker } from "./waveformPicker.js";
 import { createConsoleView } from "./consoleView.js";
-import { runStemSeparation, isModelCached, getCachedModelsSummary, clearCachedModels, AI_MODELS } from "./separator.js";
+import { runStemSeparation, getCachedModelsSummary, clearCachedModels, AI_MODELS } from "./separator.js";
+import { exportStemsAsZip } from "./stemExporter.js";
 import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
 
 (function initMireStemMixerModule() {
@@ -39,7 +41,11 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
 
     const QUICK_CYCLE_MS = 1100;
     const SPACE_DOUBLE_TAP_MS = 180;
+    const MAX_SESSION_CACHE = 5;
     const stemResultCache = new Map();
+    let activeCacheKey = null;
+    let activeConsoleTitle = "Track";
+    let isExporting = false;
     let lastChannelKeyTime = {};
     let spaceTapTimer = null;
     let audioBus = null;
@@ -144,6 +150,102 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
         dom.grabEqBtn.classList.toggle("hidden", !hasUploaded);
     }
 
+    function findCachedSplitForCurrentTrack() {
+        if (!sourceTrack) return null;
+        const trackPrefix = `${sourceTrack.title}|${Math.round(sourceTrack.duration * 10)}|`;
+        // Prefer exact match for current loop & stem count, otherwise most recent split of this song
+        const startSec = state.clipMode === "full" ? 0 : clipStart;
+        const endSec = state.clipMode === "full" ? sourceTrack.duration : clipEnd;
+        const exactKey = `${trackPrefix}${Math.round(startSec * 10)}|${Math.round(endSec * 10)}|${state.stemCount}`;
+        if (stemResultCache.has(exactKey)) return stemResultCache.get(exactKey);
+        const entries = Array.from(stemResultCache.values()).reverse();
+        return entries.find((e) => e.key.startsWith(trackPrefix)) || null;
+    }
+
+    function renderSessionCacheUI() {
+        if (!mounted) return;
+        const entries = Array.from(stemResultCache.values()).reverse(); // newest first
+
+        // 1. Setup view recent splits bar
+        if (dom.recentBar && dom.recentChips) {
+            dom.recentBar.classList.toggle("hidden", entries.length === 0);
+            dom.recentChips.innerHTML = "";
+            entries.forEach((entry) => {
+                const chip = document.createElement("button");
+                chip.type = "button";
+                chip.className = "sm-recent-chip";
+                chip.title = `Open cached ${entry.stemCount}-stem split of ${entry.title}`;
+                chip.innerHTML = `<span>${escapeHtml(entry.title)}</span><span class="sm-chip-tag">${entry.stemCount}s</span>`;
+                chip.addEventListener("click", () => openCachedSplit(entry, true));
+                dom.recentChips.appendChild(chip);
+            });
+        }
+
+        // 2. Setup view "Open Cached" shortcut when current track already has a cached split
+        if (dom.openCachedBtn) {
+            const match = findCachedSplitForCurrentTrack();
+            dom.openCachedBtn.classList.toggle("hidden", !match);
+            if (match) {
+                dom.openCachedBtn.textContent = `Open Cached (${match.stemCount}s)`;
+            }
+        }
+
+        // 3. Console header quick song-switcher dropdown (when 2+ splits exist in session)
+        if (dom.sessionSelect) {
+            dom.sessionSelect.classList.toggle("hidden", entries.length < 2);
+            dom.sessionSelect.innerHTML = "";
+            entries.forEach((entry) => {
+                const opt = document.createElement("option");
+                opt.value = entry.key;
+                const durTag = entry.clipMode === "full" ? "Full" : `${Math.round(entry.clipDur)}s`;
+                opt.textContent = `${entry.title} (${entry.stemCount}s · ${durTag})`;
+                if (entry.key === activeCacheKey) opt.selected = true;
+                dom.sessionSelect.appendChild(opt);
+            });
+        }
+    }
+
+    async function openCachedSplit(entry, autoPlay = true) {
+        if (!entry || !entry.stemMap) return;
+        audioBus.stopPreview(false);
+        audioBus.stopConsole(false);
+
+        activeCacheKey = entry.key;
+        activeConsoleTitle = entry.title || "Track";
+        state.stemCount = entry.stemCount === 6 ? 6 : 4;
+        saveWindowState(state);
+        updateStemModeCardsUI();
+
+        const stems = audioBus.loadStems(entry.stemMap, entry.stemCount, entry.clipDur);
+        audioBus.setLoop(state.loop);
+        consoleView.render(stems);
+
+        dom.consoleTrackName.textContent = entry.artist
+            ? `${entry.title} — ${entry.artist}`
+            : entry.title;
+        const rangeTxt = entry.clipMode === "full"
+            ? `Full Track (${formatTimeShort(entry.clipDur)})`
+            : `${formatTimeShort(entry.startSec)} – ${formatTimeShort(entry.endSec)} (${Math.round(entry.clipDur)}s)`;
+        dom.consoleTrackSub.textContent = `${rangeTxt} · ${entry.stemCount} Stems`;
+        if (dom.shortcutKeyRange) {
+            dom.shortcutKeyRange.textContent = `1–${stems.length}`;
+        }
+        lastChannelKeyTime = {};
+        dom.consoleTotalTime.textContent = formatTimeShort(entry.clipDur);
+        dom.consoleElapsedTime.textContent = "00:00";
+        dom.consoleSeek.value = "0";
+
+        renderSessionCacheUI();
+        switchView("console");
+
+        if (autoPlay) {
+            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+            await audioBus.playConsole(0, { warmStart: true });
+            updateConsoleTransportUI();
+            updateMiniBarUI();
+        }
+    }
+
     function switchView(view) {
         currentView = view === "console" ? "console" : "setup";
         if (!mounted) return;
@@ -220,6 +322,7 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
             updatePreviewButtonUI();
             updateClipRangeUI();
             updateMiniBarUI();
+            renderSessionCacheUI();
 
             await waveformPicker.load(sourceTrack, clipStart, clipEnd, state.clipMode);
         } catch (err) {
@@ -256,12 +359,12 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
             const endSec = state.clipMode === "full" ? sourceTrack.duration : clipEnd;
             const cacheKey = `${sourceTrack.title}|${Math.round(sourceTrack.duration * 10)}|${Math.round(startSec * 10)}|${Math.round(endSec * 10)}|${state.stemCount}`;
 
-            let stemMap;
-            let clipDur;
+            let entry;
             if (stemResultCache.has(cacheKey)) {
-                const cached = stemResultCache.get(cacheKey);
-                stemMap = cached.stemMap;
-                clipDur = cached.clipDur;
+                entry = stemResultCache.get(cacheKey);
+                // Refresh LRU order so recently used splits stay cached
+                stemResultCache.delete(cacheKey);
+                stemResultCache.set(cacheKey, entry);
             } else {
                 const clipBuffer = sliceAudioBuffer(ctx, sourceTrack.audioBuffer, startSec, endSec);
                 const result = await runStemSeparation(
@@ -271,43 +374,27 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
                     separationAbort.signal,
                     setProgress
                 );
-                stemMap = result.stemMap;
-                clipDur = clipBuffer.duration;
-                // Keep up to 3 recent splits in session memory for instant re-entry
-                if (stemResultCache.size >= 3) {
+                entry = {
+                    key: cacheKey,
+                    title: sourceTrack.title,
+                    artist: sourceTrack.artist || "",
+                    startSec,
+                    endSec,
+                    clipMode: state.clipMode,
+                    stemCount: state.stemCount,
+                    clipDur: clipBuffer.duration,
+                    stemMap: result.stemMap
+                };
+                // Keep up to 5 recent splits in session memory for instant song swapping
+                if (stemResultCache.size >= MAX_SESSION_CACHE) {
                     const oldestKey = stemResultCache.keys().next().value;
                     stemResultCache.delete(oldestKey);
                 }
-                stemResultCache.set(cacheKey, { stemMap, clipDur });
+                stemResultCache.set(cacheKey, entry);
             }
-
-            const stems = audioBus.loadStems(stemMap, state.stemCount, clipDur);
-            audioBus.setLoop(state.loop);
-            consoleView.render(stems);
-
-            dom.consoleTrackName.textContent = sourceTrack.artist
-                ? `${sourceTrack.title} — ${sourceTrack.artist}`
-                : sourceTrack.title;
-            const rangeTxt = state.clipMode === "full"
-                ? `Full Track (${formatTimeShort(clipDur)})`
-                : `${formatTimeShort(startSec)} – ${formatTimeShort(endSec)} (${Math.round(clipDur)}s)`;
-            dom.consoleTrackSub.textContent = `${rangeTxt} · ${state.stemCount} Stems`;
-            if (dom.shortcutKeyRange) {
-                dom.shortcutKeyRange.textContent = `1–${stems.length}`;
-            }
-            lastChannelKeyTime = {};
-            dom.consoleTotalTime.textContent = formatTimeShort(clipDur);
-            dom.consoleElapsedTime.textContent = "00:00";
-            dom.consoleSeek.value = "0";
 
             refreshCacheHint();
-            switchView("console");
-
-            // Let the browser finish painting the console rack before starting audio
-            await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-            await audioBus.playConsole(0, { warmStart: true });
-            updateConsoleTransportUI();
-            updateMiniBarUI();
+            await openCachedSplit(entry, true);
 
             window.trackFeatureUsed?.("stem_mixer_ai_separated", `${state.stemCount}stem`);
         } catch (err) {
@@ -458,6 +545,10 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
                 dom.infoPopover.classList.add("hidden");
                 dom.infoBtn.setAttribute("aria-expanded", "false");
             }
+            if (dom.downloadMenu && !dom.downloadMenu.classList.contains("hidden") && !e.target.closest(".sm-download-wrap")) {
+                dom.downloadMenu.classList.add("hidden");
+                dom.downloadBtn.setAttribute("aria-expanded", "false");
+            }
         });
 
         // File upload, demo, EQ Demo grab, and panel drag-and-drop
@@ -542,8 +633,60 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
         });
 
         // 4-Stem vs 6-Stem cards
-        dom.modeCard4.addEventListener("click", () => { state.stemCount = 4; saveWindowState(state); updateStemModeCardsUI(); });
-        dom.modeCard6.addEventListener("click", () => { state.stemCount = 6; saveWindowState(state); updateStemModeCardsUI(); });
+        dom.modeCard4.addEventListener("click", () => { state.stemCount = 4; saveWindowState(state); updateStemModeCardsUI(); renderSessionCacheUI(); });
+        dom.modeCard6.addEventListener("click", () => { state.stemCount = 6; saveWindowState(state); updateStemModeCardsUI(); renderSessionCacheUI(); });
+
+        dom.openCachedBtn?.addEventListener("click", () => {
+            dom.openCachedBtn.blur();
+            const match = findCachedSplitForCurrentTrack();
+            if (match) openCachedSplit(match, true);
+        });
+
+        dom.sessionSelect?.addEventListener("change", () => {
+            const key = dom.sessionSelect.value;
+            dom.sessionSelect.blur();
+            const entry = stemResultCache.get(key);
+            if (entry) openCachedSplit(entry, true);
+        });
+
+        // Download stems dropdown (WAV / FLAC inside one .zip)
+        dom.downloadBtn?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (isExporting) return;
+            const hidden = dom.downloadMenu.classList.toggle("hidden");
+            dom.downloadBtn.setAttribute("aria-expanded", String(!hidden));
+        });
+
+        dom.downloadMenu?.addEventListener("click", async (e) => {
+            const opt = e.target.closest(".sm-download-opt");
+            if (!opt || isExporting) return;
+            const format = opt.dataset.format === "flac" ? "flac" : "wav";
+            dom.downloadMenu.classList.add("hidden");
+            dom.downloadBtn.setAttribute("aria-expanded", "false");
+            dom.downloadBtn.blur();
+
+            const stems = audioBus.getStems();
+            if (!stems.length) return;
+
+            isExporting = true;
+            dom.downloadBtn.disabled = true;
+            try {
+                await exportStemsAsZip({
+                    stems,
+                    trackTitle: activeConsoleTitle,
+                    format,
+                    onProgress: (msg) => { dom.downloadBtn.textContent = msg; }
+                });
+                notify(`Downloaded ${stems.length} ${format.toUpperCase()} stems as ZIP.`);
+            } catch (err) {
+                console.error("[StemMixer] Export failed:", err);
+                notify(err?.message || "Stem export failed. Try WAV format.");
+            } finally {
+                isExporting = false;
+                dom.downloadBtn.disabled = false;
+                dom.downloadBtn.textContent = "Download ▾";
+            }
+        });
 
         dom.separateBtn.addEventListener("click", () => {
             dom.separateBtn.blur();
