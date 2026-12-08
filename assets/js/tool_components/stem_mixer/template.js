@@ -127,7 +127,26 @@ export function buildStemMixerMarkup() {
                         <span class="sm-cache-hint"></span>
                         <div class="sm-setup-cta-group">
                             <button type="button" class="sm-btn sm-open-cached-btn hidden" title="Reopen cached stems for this song without re-splitting">Open Cached</button>
-                            <button type="button" class="sm-btn sm-btn-primary sm-separate-btn" disabled>Split Stems</button>
+                            <div class="sm-split-btn-wrap">
+                                <div class="sm-split-btn-group">
+                                    <button type="button" class="sm-btn sm-btn-primary sm-separate-btn" disabled>Split Stems</button>
+                                    <button type="button" class="sm-btn sm-btn-primary sm-device-toggle-btn" aria-expanded="false" aria-label="Choose processing device" title="Choose processing device (GPU / iGPU / CPU)">▾</button>
+                                </div>
+                                <div class="sm-device-menu hidden" role="menu">
+                                    <button type="button" class="sm-device-opt" data-device="gpu" role="menuitem">
+                                        <span class="sm-device-opt-head"><strong>GPU</strong><span class="sm-device-check">✓</span></span>
+                                        <span class="sm-device-opt-sub">Dedicated / high performance</span>
+                                    </button>
+                                    <button type="button" class="sm-device-opt" data-device="igpu" role="menuitem">
+                                        <span class="sm-device-opt-head"><strong>iGPU</strong><span class="sm-device-check">✓</span></span>
+                                        <span class="sm-device-opt-sub">Integrated / lower power</span>
+                                    </button>
+                                    <button type="button" class="sm-device-opt" data-device="cpu" role="menuitem">
+                                        <span class="sm-device-opt-head"><strong>CPU</strong><span class="sm-device-check">✓</span></span>
+                                        <span class="sm-device-opt-sub">WebAssembly (slower, most compatible)</span>
+                                    </button>
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -255,6 +274,8 @@ export function queryStemMixerDom(rootEl) {
         cacheHint: q(".sm-cache-hint"),
         openCachedBtn: q(".sm-open-cached-btn"),
         separateBtn: q(".sm-separate-btn"),
+        deviceToggleBtn: q(".sm-device-toggle-btn"),
+        deviceMenu: q(".sm-device-menu"),
         consoleTrackName: q(".sm-console-track-name"),
         sessionSelect: q(".sm-session-select"),
         consoleTrackSub: q(".sm-console-track-sub"),

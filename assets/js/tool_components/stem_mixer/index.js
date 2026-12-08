@@ -93,6 +93,41 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
         refreshCacheHint();
     }
 
+    function canUseWebGPUInBrowser() {
+        const isFirefox = typeof navigator !== "undefined" && /firefox/i.test(navigator.userAgent || "");
+        return !isFirefox && typeof navigator !== "undefined" && !!navigator.gpu;
+    }
+
+    function getEffectiveComputeDevice() {
+        if (!canUseWebGPUInBrowser()) return "cpu";
+        return (state.computeDevice === "igpu" || state.computeDevice === "cpu") ? state.computeDevice : "gpu";
+    }
+
+    function updateDeviceMenuUI() {
+        if (!mounted || !dom.deviceMenu) return;
+        const gpuAvailable = canUseWebGPUInBrowser();
+        const active = getEffectiveComputeDevice();
+        const labels = { gpu: "GPU", igpu: "iGPU", cpu: "CPU" };
+
+        if (dom.separateBtn) {
+            dom.separateBtn.title = `Split Stems using ${labels[active]}`;
+        }
+        if (dom.deviceToggleBtn) {
+            dom.deviceToggleBtn.title = `Processing device: ${labels[active]} (click to change)`;
+        }
+
+        dom.deviceMenu.querySelectorAll(".sm-device-opt").forEach((btn) => {
+            const dev = btn.dataset.device;
+            const disabled = !gpuAvailable && (dev === "gpu" || dev === "igpu");
+            btn.disabled = disabled;
+            btn.classList.toggle("is-selected", dev === active);
+            const sub = btn.querySelector(".sm-device-opt-sub");
+            if (sub && disabled) {
+                sub.textContent = "Unavailable on this browser";
+            }
+        });
+    }
+
     async function refreshCacheHint() {
         if (!mounted) return;
         const meta = AI_MODELS[state.stemCount] || AI_MODELS[4];
@@ -372,7 +407,8 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
                     clipBuffer,
                     state.stemCount,
                     separationAbort.signal,
-                    setProgress
+                    setProgress,
+                    getEffectiveComputeDevice()
                 );
                 entry = {
                     key: cacheKey,
@@ -515,6 +551,7 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
         }
 
         updateStemModeCardsUI();
+        updateDeviceMenuUI();
         updateClipRangeUI();
         updateConsoleTransportUI();
         syncVolumeUI();
@@ -548,6 +585,10 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
             if (dom.downloadMenu && !dom.downloadMenu.classList.contains("hidden") && !e.target.closest(".sm-download-wrap")) {
                 dom.downloadMenu.classList.add("hidden");
                 dom.downloadBtn.setAttribute("aria-expanded", "false");
+            }
+            if (dom.deviceMenu && !dom.deviceMenu.classList.contains("hidden") && !e.target.closest(".sm-split-btn-wrap")) {
+                dom.deviceMenu.classList.add("hidden");
+                dom.deviceToggleBtn.setAttribute("aria-expanded", "false");
             }
         });
 
@@ -690,7 +731,29 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
 
         dom.separateBtn.addEventListener("click", () => {
             dom.separateBtn.blur();
+            dom.deviceMenu?.classList.add("hidden");
+            dom.deviceToggleBtn?.setAttribute("aria-expanded", "false");
             handleSeparateClick();
+        });
+        dom.deviceToggleBtn?.addEventListener("click", (e) => {
+            e.stopPropagation();
+            if (isSeparating) return;
+            updateDeviceMenuUI();
+            const hidden = dom.deviceMenu.classList.toggle("hidden");
+            dom.deviceToggleBtn.setAttribute("aria-expanded", String(!hidden));
+        });
+        dom.deviceMenu?.addEventListener("click", (e) => {
+            const opt = e.target.closest(".sm-device-opt");
+            if (!opt || opt.disabled) return;
+            const dev = opt.dataset.device;
+            if (dev === "gpu" || dev === "igpu" || dev === "cpu") {
+                state.computeDevice = dev;
+                saveWindowState(state);
+                updateDeviceMenuUI();
+            }
+            dom.deviceMenu.classList.add("hidden");
+            dom.deviceToggleBtn.setAttribute("aria-expanded", "false");
+            dom.deviceToggleBtn.blur();
         });
         dom.cancelSepBtn.addEventListener("click", () => separationAbort?.abort());
 

@@ -50,13 +50,13 @@ function isFirefoxBrowser() {
     return typeof navigator !== "undefined" && /firefox/i.test(navigator.userAgent || "");
 }
 
-async function hasUsableWebGPU() {
+async function hasUsableWebGPU(powerPreference = "high-performance") {
     // Firefox's wgpu WebGPU backend has known ONNX Runtime shader precision bugs
     // that can corrupt Float32 audio tensors into loud buzzsaw noise; use WASM there.
     if (isFirefoxBrowser()) return false;
     if (typeof navigator === "undefined" || !navigator.gpu) return false;
     try {
-        const adapter = await navigator.gpu.requestAdapter();
+        const adapter = await navigator.gpu.requestAdapter({ powerPreference });
         return !!adapter;
     } catch (_) {
         return false;
@@ -93,7 +93,7 @@ function validateAndSanitizeStems(stems) {
 }
 
 // ---------- 4-Stem Engine (demucs-web + timcsy/demucs-web-onnx) ----------
-async function ensure4StemProcessor(id, forceWasm = false) {
+async function ensure4StemProcessor(id, forceWasm = false, powerPreference = "high-performance") {
     if (demucs4Processor && (!forceWasm || demucs4Backend === "wasm")) {
         return { processor: demucs4Processor, backend: demucs4Backend };
     }
@@ -107,6 +107,9 @@ async function ensure4StemProcessor(id, forceWasm = false) {
     }
 
     const ort = await loadOrt();
+    if (ort.env && ort.env.webgpu) {
+        ort.env.webgpu.powerPreference = powerPreference;
+    }
     const { buffer } = await fetchOrLoadCachedModel(4, (label, pct) => postProgress(id, label, pct));
 
     postProgress(id, "Loading demucs-web runtime...", 44);
@@ -114,7 +117,7 @@ async function ensure4StemProcessor(id, forceWasm = false) {
     const DemucsProcessor = demucsMod.DemucsProcessor || demucsMod.default?.DemucsProcessor;
     if (!DemucsProcessor) throw new Error("Could not load DemucsProcessor from demucs-web");
 
-    const webgpuOk = !forceWasm && await hasUsableWebGPU();
+    const webgpuOk = !forceWasm && await hasUsableWebGPU(powerPreference);
     const attempts = webgpuOk ? ["webgpu", "wasm"] : ["wasm"];
     let lastErr = null;
 
@@ -160,8 +163,8 @@ async function ensure4StemProcessor(id, forceWasm = false) {
     throw lastErr || new Error("Failed to initialize 4-stem ONNX session");
 }
 
-async function run4Stem(id, left, right, forceWasm = false) {
-    const { processor, backend } = await ensure4StemProcessor(id, forceWasm);
+async function run4Stem(id, left, right, forceWasm = false, powerPreference = "high-performance") {
+    const { processor, backend } = await ensure4StemProcessor(id, forceWasm, powerPreference);
     postProgress(id, `Running HTDemucs 4-Stem (${backend.toUpperCase()})...`, 52);
     const res = await processor.separate(left, right);
     return {
@@ -176,7 +179,7 @@ async function run4Stem(id, left, right, forceWasm = false) {
 }
 
 // ---------- 6-Stem Engine (kramp/htdemucs-6s-webgpu-onnx + overlap-add chunker) ----------
-async function ensure6StemSession(id, forceWasm = false) {
+async function ensure6StemSession(id, forceWasm = false, powerPreference = "high-performance") {
     if (session6s && (!forceWasm || session6sBackend === "wasm")) {
         return { session: session6s, backend: session6sBackend };
     }
@@ -190,10 +193,13 @@ async function ensure6StemSession(id, forceWasm = false) {
     demucs4Backend = null;
 
     const ort = await loadOrt();
+    if (ort.env && ort.env.webgpu) {
+        ort.env.webgpu.powerPreference = powerPreference;
+    }
     const { buffer } = await fetchOrLoadCachedModel(6, (label, pct) => postProgress(id, label, pct));
     const modelBytes = new Uint8Array(buffer);
 
-    const webgpuOk = !forceWasm && await hasUsableWebGPU();
+    const webgpuOk = !forceWasm && await hasUsableWebGPU(powerPreference);
     const attempts = webgpuOk ? ["webgpu", "wasm"] : ["wasm"];
     let lastErr = null;
 
@@ -227,9 +233,9 @@ function buildCrossfadeWindow(segLen, overlapSamples) {
     return win;
 }
 
-async function run6Stem(id, left, right, forceWasm = false) {
+async function run6Stem(id, left, right, forceWasm = false, powerPreference = "high-performance") {
     const ort = await loadOrt();
-    const { session, backend } = await ensure6StemSession(id, forceWasm);
+    const { session, backend } = await ensure6StemSession(id, forceWasm, powerPreference);
 
     const totalLen = left.length;
     const segLen = SIX_STEM_SEGMENT;
@@ -313,19 +319,21 @@ async function run6Stem(id, left, right, forceWasm = false) {
 self.addEventListener("message", async (e) => {
     const msg = e.data || {};
     if (msg.type !== "separate") return;
-    const { id, stemCount, left, right } = msg;
+    const { id, stemCount, left, right, computeDevice = "gpu" } = msg;
+    const forceCpu = computeDevice === "cpu";
+    const powerPref = computeDevice === "igpu" ? "low-power" : "high-performance";
 
     try {
         let result = stemCount === 6
-            ? await run6Stem(id, left, right, false)
-            : await run4Stem(id, left, right, false);
+            ? await run6Stem(id, left, right, forceCpu, powerPref)
+            : await run4Stem(id, left, right, forceCpu, powerPref);
 
         let check = validateAndSanitizeStems(result.stems);
         if (check.corrupted && result.backend === "webgpu") {
             postProgress(id, "GPU output glitch detected — retrying safely on CPU (WASM)...", 48);
             result = stemCount === 6
-                ? await run6Stem(id, left, right, true)
-                : await run4Stem(id, left, right, true);
+                ? await run6Stem(id, left, right, true, powerPref)
+                : await run4Stem(id, left, right, true, powerPref);
             check = validateAndSanitizeStems(result.stems);
         }
         if (check.corrupted) {

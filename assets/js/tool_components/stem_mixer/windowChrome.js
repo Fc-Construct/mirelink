@@ -16,7 +16,8 @@ export function defaultWindowState() {
         miniWidth: 360,
         stemCount: 4,
         clipMode: "loop30",
-        loop: true
+        loop: true,
+        computeDevice: "gpu"
     };
 }
 
@@ -37,7 +38,8 @@ export function loadWindowState() {
             miniWidth: Number.isFinite(p.miniWidth) ? Math.max(280, p.miniWidth) : base.miniWidth,
             stemCount: p.stemCount === 6 ? 6 : 4,
             clipMode: p.clipMode === "full" ? "full" : "loop30",
-            loop: typeof p.loop === "boolean" ? p.loop : true
+            loop: typeof p.loop === "boolean" ? p.loop : true,
+            computeDevice: (p.computeDevice === "igpu" || p.computeDevice === "cpu") ? p.computeDevice : "gpu"
         };
     } catch (_) {
         return base;

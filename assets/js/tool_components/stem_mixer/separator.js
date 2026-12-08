@@ -8,13 +8,19 @@ export { AI_MODELS, isModelCached, getCachedModelsSummary, clearCachedModels } f
 const DEMUCS_SAMPLE_RATE = 44100;
 
 let activeWorker = null;
+let lastWorkerDevice = null;
 let jobCounter = 0;
 
-function ensureWorker() {
+function ensureWorker(computeDevice) {
+    // WebGPU caches its chosen adapter per ONNX worker instance; respawn on device switch
+    if (activeWorker && lastWorkerDevice && lastWorkerDevice !== computeDevice) {
+        terminateWorker();
+    }
     if (!activeWorker) {
         activeWorker = new Worker(new URL("./aiWorker.js", import.meta.url), {
             type: "module"
         });
+        lastWorkerDevice = computeDevice;
     }
     return activeWorker;
 }
@@ -23,6 +29,7 @@ function terminateWorker() {
     if (activeWorker) {
         try { activeWorker.terminate(); } catch (_) {}
         activeWorker = null;
+        lastWorkerDevice = null;
     }
 }
 
@@ -56,14 +63,14 @@ function arraysToAudioBuffer(audioCtx, left, right) {
     return buf;
 }
 
-export async function runStemSeparation(audioCtx, clipBuffer, stemCount, abortSignal, onProgress) {
+export async function runStemSeparation(audioCtx, clipBuffer, stemCount, abortSignal, onProgress, computeDevice = "gpu") {
     if (abortSignal?.aborted) throw new Error("aborted");
 
     onProgress?.("Resampling clip to 44.1 kHz stereo...", 2);
     const { left, right } = await resampleTo44100Stereo(clipBuffer);
     if (abortSignal?.aborted) throw new Error("aborted");
 
-    const worker = ensureWorker();
+    const worker = ensureWorker(computeDevice);
     const jobId = ++jobCounter;
 
     const workerResult = await new Promise((resolve, reject) => {
@@ -105,7 +112,7 @@ export async function runStemSeparation(audioCtx, clipBuffer, stemCount, abortSi
         if (abortSignal) abortSignal.addEventListener("abort", onAbort, { once: true });
 
         worker.postMessage(
-            { type: "separate", id: jobId, stemCount, left, right },
+            { type: "separate", id: jobId, stemCount, computeDevice, left, right },
             [left.buffer, right.buffer]
         );
     });
