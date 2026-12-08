@@ -143,6 +143,7 @@ import {
                     <p><strong>History Tree:</strong> Edits record automatically per preset. Click any earlier node to branch off without losing newer tweaks, double-click to rename, or compare two nodes on the graph.</p>
                     <p><strong>Blind Tester:</strong> Double-blind ABX Test randomizes both A/B and X every trial to check if you can tell them apart; Blind Preference randomizes Option 1/2 to check which you prefer. Uses exact binomial p-values; <em>Adaptive</em> uses Wald's Sequential Probability Ratio Test (SPRT) to stop early once p &lt; 0.05 (approx. 6–25 trials). Use <strong>W / E / R</strong> to switch (Export <strong>E</strong> and Bypass <strong>B</strong> are locked during active tests).</p>
                     <p><strong>Auto Volume Match:</strong> Both rails are level-matched using ITU-R BS.1770 K-weighted loudness estimation with shared anti-clipping headroom, matching sidebar Bypass.</p>
+                    <p><strong>Credit:</strong> History tree and blind testing workflow inspired by <a href="https://github.com/andrewsalinas09/Fletcher" target="_blank" rel="noopener noreferrer">Fletcher</a>.</p>
                 </div>
 
                 <div class="eql-mini-bar eql-minimized-only" data-drag="mini">

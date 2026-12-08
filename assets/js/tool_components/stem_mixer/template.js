@@ -136,6 +136,7 @@ export function buildStemMixerMarkup() {
                                     <button type="button" class="sm-device-opt" data-device="gpu" role="menuitem">
                                         <span class="sm-device-opt-head"><strong>GPU</strong><span class="sm-device-check">✓</span></span>
                                         <span class="sm-device-opt-sub">Dedicated / high performance</span>
+                                        <span class="sm-device-opt-note">Laptops: may need High Performance GPU set for Chromium in Windows Graphics settings</span>
                                     </button>
                                     <button type="button" class="sm-device-opt" data-device="igpu" role="menuitem">
                                         <span class="sm-device-opt-head"><strong>iGPU</strong><span class="sm-device-check">✓</span></span>

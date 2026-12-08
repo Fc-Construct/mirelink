@@ -1337,6 +1337,11 @@ body.theme-contrast #mire-eq-lab {
   color: var(--font-color-primary);
 }
 
+#mire-eq-lab .eql-info-popover a {
+  color: var(--accent-color);
+  text-decoration: underline;
+}
+
 /* ==================== Blind Tester Layout & Sizing Refinements ==================== */
 
 #mire-eq-lab .eql-blind-wrap {

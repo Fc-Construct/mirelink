@@ -663,7 +663,7 @@ body.theme-contrast #mire-stem-mixer {
   position: absolute;
   bottom: calc(100% + 6px);
   right: 0;
-  min-width: 215px;
+  width: 245px;
   padding: 4px;
   border-radius: 6px;
   background-color: var(--background-color);
@@ -726,6 +726,14 @@ body.theme-contrast #mire-stem-mixer {
 #mire-stem-mixer .sm-device-opt-sub {
   font-size: 10.5px;
   color: var(--font-color-inputs);
+}
+
+#mire-stem-mixer .sm-device-opt-note {
+  font-size: 10px;
+  line-height: 1.3;
+  color: var(--font-color-inputs);
+  opacity: 0.8;
+  margin-top: 2px;
 }
 
 /* Session Recent Splits Bar (Setup View) */
