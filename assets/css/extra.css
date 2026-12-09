@@ -1952,7 +1952,7 @@ div.scroll > div.phone-item div.variant-tree div.variant-item span.variant-add {
 .graph-notice {
     position: absolute;
     top: 12px;
-    right: 16px;
+    left: 16px;
     z-index: 30;
     max-width: min(360px, 85%);
     padding: 8px 12px;

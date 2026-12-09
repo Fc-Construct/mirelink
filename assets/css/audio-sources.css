@@ -1,0 +1,970 @@
+/* Audio Sources: Song Search (EQ Demo integration) & Floating Tab Capture Window */
+
+.mas-quick-sources {
+    margin-top: 6px;
+    position: relative;
+}
+
+/* Override global div.extra-panel button rules (order: 1, padding: 11px 8px, margin-bottom: 4px !important) */
+div.extra-panel .mas-quick-sources button {
+    order: 0;
+    margin: 0 !important;
+    text-transform: none;
+    box-sizing: border-box;
+    font-family: inherit;
+}
+
+.mas-quick-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    position: relative;
+}
+
+.mas-search-btn-wrap {
+    position: relative;
+    display: flex;
+    min-width: 0;
+}
+
+div.extra-panel .mas-quick-sources button.mas-source-btn {
+    width: 100%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 0.55em 0.65em;
+    font-size: 12px;
+    font-weight: 600;
+    border-radius: 6px;
+    border: 1px solid var(--background-color-contrast-more, rgba(255, 255, 255, 0.16));
+    background: var(--background-color, rgba(255, 255, 255, 0.04));
+    color: var(--font-color-primary, inherit);
+    cursor: pointer;
+    transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+    line-height: 1;
+}
+
+div.extra-panel .mas-quick-sources button.mas-source-btn svg {
+    width: 14px;
+    height: 14px;
+    flex-shrink: 0;
+    display: block;
+}
+
+div.extra-panel .mas-quick-sources button.mas-source-btn > span {
+    display: inline-flex;
+    align-items: center;
+    line-height: 1;
+}
+
+div.extra-panel .mas-quick-sources button.mas-source-btn:hover {
+    border-color: var(--accent-color, #4da3ff);
+    background: rgba(77, 163, 255, 0.12);
+}
+
+div.extra-panel .mas-quick-sources button.mas-source-btn.is-active {
+    border-color: var(--accent-color, #4da3ff);
+    background: rgba(77, 163, 255, 0.16);
+}
+
+div.extra-panel .mas-quick-sources button.mas-source-btn.is-live {
+    border-color: #2ecc71;
+    background: rgba(46, 204, 113, 0.14);
+    color: #2ecc71;
+}
+
+div.extra-panel .mas-quick-sources button.mas-source-btn.mas-unsupported {
+    opacity: 0.55;
+}
+
+/* Inline ⓘ badge inside Song Search button */
+.mas-inline-info {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12.5px;
+    font-weight: 400;
+    line-height: 1;
+    opacity: 0.76;
+    margin-left: 1px;
+    padding: 1px 3px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: opacity 0.15s ease, color 0.15s ease;
+}
+
+.mas-inline-info:hover,
+.mas-inline-info[aria-expanded="true"] {
+    opacity: 1;
+    color: var(--accent-color, #4da3ff);
+}
+
+/* Anchored toast popup next to Capture Tab on non-Chromium browsers */
+.mas-anchor-toast {
+    position: fixed;
+    z-index: 12500;
+    max-width: 260px;
+    padding: 8px 11px;
+    border-radius: 6px;
+    background: var(--inspector-bg, #1b1e25);
+    border: 1px solid var(--inspector-border, rgba(255, 255, 255, 0.2));
+    color: var(--inspector-text, #e6e8ec);
+    font-family: var(--font-primary, inherit);
+    font-size: 11.5px;
+    line-height: 1.4;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+    opacity: 0;
+    transform: translateY(-3px);
+    transition: opacity 0.18s ease, transform 0.18s ease;
+    pointer-events: none;
+}
+
+.mas-anchor-toast.visible {
+    opacity: 1;
+    transform: translateY(0);
+}
+
+.mas-anchor-toast.hidden {
+    display: none !important;
+}
+
+.mas-info-popover {
+    position: absolute;
+    top: calc(100% + 5px);
+    left: 0;
+    width: 265px;
+    max-width: calc(100vw - 24px);
+    z-index: 90;
+    padding: 9px 11px;
+    border-radius: 7px;
+    border: 1px solid var(--background-color-contrast-more, rgba(255, 255, 255, 0.2));
+    background-color: var(--background-color-inputs, #1b1e25);
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.42);
+    color: var(--font-color-inputs, #e6e8ec);
+    font-size: 11px;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+}
+
+.mas-info-popover p {
+    margin: 0;
+}
+
+.mas-info-popover.hidden {
+    display: none !important;
+}
+
+/* ---------- Song Search Popover ---------- */
+.mas-popover {
+    position: fixed;
+    z-index: 12000;
+    width: 350px;
+    max-width: calc(100vw - 20px);
+    background: var(--background-color, #16181d);
+    color: var(--font-color-primary, #e6e8ec);
+    border: 1px solid var(--background-color-contrast-more, rgba(255, 255, 255, 0.18));
+    border-radius: 8px;
+    box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    font-family: inherit;
+}
+
+.mas-popover.hidden {
+    display: none !important;
+}
+
+.mas-popover.mas-popover-modal {
+    left: 50% !important;
+    top: 50% !important;
+    transform: translate(-50%, -50%);
+    width: min(380px, calc(100vw - 24px));
+    max-height: 80vh;
+}
+
+.mas-pop-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.03);
+}
+
+.mas-pop-title {
+    font-size: 12.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.mas-pill {
+    font-size: 10px;
+    font-weight: 600;
+    padding: 1px 6px;
+    border-radius: 999px;
+    background: rgba(77, 163, 255, 0.16);
+    color: var(--accent-color, #4da3ff);
+}
+
+.mas-search-box {
+    position: relative;
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mas-search-input {
+    width: 100%;
+    box-sizing: border-box;
+    padding: 6px 26px 6px 9px;
+    font-size: 12px;
+    border-radius: 5px;
+    border: 1px solid var(--background-color-contrast-more, rgba(255, 255, 255, 0.18));
+    background: rgba(0, 0, 0, 0.22);
+    color: inherit;
+    outline: none;
+}
+
+.mas-search-input:focus {
+    border-color: var(--accent-color, #4da3ff);
+}
+
+.mas-search-clear {
+    position: absolute;
+    right: 14px;
+    top: 50%;
+    transform: translateY(-50%);
+    border: none;
+    background: transparent;
+    color: inherit;
+    opacity: 0.7;
+    cursor: pointer;
+    font-size: 14px;
+    padding: 2px 4px;
+}
+
+.mas-search-clear.hidden {
+    display: none;
+}
+
+.mas-search-results {
+    max-height: 265px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+}
+
+.mas-empty-hint {
+    padding: 18px 14px;
+    font-size: 11.5px;
+    opacity: 0.72;
+    text-align: center;
+    line-height: 1.45;
+}
+
+.mas-result-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 7px 10px;
+    border: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    background: transparent;
+    color: inherit;
+    text-align: left;
+    cursor: pointer;
+    width: 100%;
+    transition: background 0.12s ease;
+}
+
+.mas-result-row:hover,
+.mas-result-row.active {
+    background: rgba(77, 163, 255, 0.14);
+}
+
+.mas-res-art {
+    width: 34px;
+    height: 34px;
+    border-radius: 4px;
+    object-fit: cover;
+    flex-shrink: 0;
+    background: rgba(255, 255, 255, 0.06);
+}
+
+.mas-res-info {
+    flex: 1;
+    min-width: 0;
+}
+
+.mas-res-title {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mas-res-artist {
+    font-size: 10.5px;
+    opacity: 0.72;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mas-res-play {
+    font-size: 12px;
+    opacity: 0.85;
+    padding: 0 4px;
+}
+
+.mas-pop-footer {
+    padding: 6px 10px;
+    font-size: 10px;
+    opacity: 0.65;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.mas-icon-btn {
+    border: none;
+    background: transparent;
+    color: inherit;
+    opacity: 0.72;
+    cursor: pointer;
+    font-size: 14px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    line-height: 1;
+}
+
+.mas-icon-btn:hover {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- Dedicated Floating Tab Capture Window (#mire-tab-capture) ---------- */
+.mtc-window {
+    position: fixed;
+    z-index: 1215;
+    width: 430px;
+    max-width: calc(100vw - 24px);
+    background: var(--background-color, #16181d);
+    color: var(--font-color-primary, #e6e8ec);
+    border: 1px solid var(--background-color-contrast-more, rgba(255, 255, 255, 0.18));
+    border-radius: 10px;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    font-family: var(--font-primary, inherit);
+    overflow: visible;
+}
+
+.mtc-window.hidden {
+    display: none !important;
+}
+
+.mtc-window[data-mode="minimized"] {
+    width: 300px;
+}
+
+.mtc-window[data-mode="minimized"] .mtc-expanded-only {
+    display: none !important;
+}
+
+.mtc-window[data-mode="expanded"] .mtc-minimized-only {
+    display: none !important;
+}
+
+.mtc-header {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 9px 12px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 10px 10px 0 0;
+    cursor: grab;
+    user-select: none;
+}
+
+.mtc-header:active {
+    cursor: grabbing;
+}
+
+.mtc-title-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.mtc-live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(160, 170, 185, 0.45);
+    flex-shrink: 0;
+    transition: background 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mtc-live-dot.is-live {
+    background: #2ecc71;
+    box-shadow: 0 0 7px #2ecc71;
+}
+
+.mtc-title-text {
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1;
+}
+
+.mtc-info-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border: none;
+    background: transparent;
+    color: inherit;
+    opacity: 0.72;
+    cursor: pointer;
+    font-size: 13.5px;
+    padding: 0 3px;
+    line-height: 1;
+}
+
+.mtc-info-btn:hover,
+.mtc-info-btn[aria-expanded="true"] {
+    opacity: 1;
+    color: var(--accent-color, #4da3ff);
+}
+
+.mtc-tip-popover {
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 10px;
+    right: 10px;
+    z-index: 40;
+    padding: 9px 11px;
+    border-radius: 7px;
+    border: 1px solid var(--background-color-contrast-more, rgba(255, 255, 255, 0.2));
+    background: var(--background-color-inputs, #1b1e25);
+    box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+    font-size: 11px;
+    line-height: 1.45;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    cursor: default;
+}
+
+.mtc-tip-popover p {
+    margin: 0;
+}
+
+.mtc-tip-popover.hidden {
+    display: none !important;
+}
+
+.mtc-header-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+}
+
+.mtc-mini-bar {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    padding: 7px 10px;
+    cursor: grab;
+    user-select: none;
+}
+
+.mtc-mini-label {
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.mtc-body {
+    padding: 10px 12px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: min(74vh, 560px);
+    overflow-y: auto;
+}
+
+.mtc-live-panel {
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    border-radius: 7px;
+    padding: 9px 10px;
+    background: rgba(255, 255, 255, 0.025);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.mtc-live-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mtc-status-pill {
+    font-size: 10.5px;
+    font-weight: 700;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: inherit;
+    opacity: 0.78;
+    white-space: nowrap;
+}
+
+.mtc-status-pill.is-live {
+    background: rgba(46, 204, 113, 0.16);
+    color: #2ecc71;
+    opacity: 1;
+}
+
+.mtc-status-pill.is-rec {
+    background: rgba(231, 76, 60, 0.18);
+    color: #ff6b6b;
+    opacity: 1;
+}
+
+.mtc-rec-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+}
+
+.mtc-rec-timer {
+    font-size: 11px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    color: var(--font-color-primary, inherit);
+    opacity: 0.85;
+}
+
+.mtc-rec-timer.hidden {
+    display: none !important;
+}
+
+.mtc-meter-track {
+    flex: 1;
+    min-width: 40px;
+    height: 6px;
+    border-radius: 3px;
+    background: rgba(0, 0, 0, 0.34);
+    overflow: hidden;
+}
+
+.mtc-meter-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #2ecc71 0%, #f1c40f 80%, #e74c3c 100%);
+    transition: width 0.06s linear;
+}
+
+.mtc-meter-fill.hot {
+    background: #e74c3c;
+}
+
+.mtc-live-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.mtc-auto-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 11.5px;
+    line-height: 1;
+    cursor: pointer;
+    user-select: none;
+    position: relative;
+}
+
+.mtc-auto-chk {
+    position: absolute;
+    opacity: 0;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    pointer-events: none;
+}
+
+.mtc-chk-box {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    border: 1.5px solid var(--background-color-contrast-more, rgba(255, 255, 255, 0.45));
+    background: rgba(255, 255, 255, 0.04);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    transition: background 0.12s ease, border-color 0.12s ease;
+}
+
+.mtc-auto-chk:checked + .mtc-chk-box {
+    background: var(--font-color-primary, #e6e8ec);
+    border-color: var(--font-color-primary, #e6e8ec);
+}
+
+.mtc-auto-chk:checked + .mtc-chk-box::after {
+    content: "";
+    width: 4px;
+    height: 8px;
+    border: solid var(--background-color, #16181d);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg) translate(-0.5px, -0.5px);
+}
+
+.mtc-live-status {
+    font-size: 11px;
+    opacity: 0.85;
+    padding-top: 2px;
+}
+
+.mtc-live-status.hidden,
+.mtc-clip-player.hidden,
+.mtc-clips-clear.hidden {
+    display: none !important;
+}
+
+/* Clip Now Playing inside Floating Window */
+.mtc-clip-player {
+    border: 1px solid rgba(77, 163, 255, 0.35);
+    border-radius: 7px;
+    padding: 8px 10px;
+    background: rgba(77, 163, 255, 0.07);
+}
+
+.mtc-np-top {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.mtc-play-btn {
+    width: 26px;
+    height: 26px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid var(--accent-color, #4da3ff);
+    background: rgba(77, 163, 255, 0.18);
+    color: inherit;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+}
+
+.mtc-play-btn svg,
+.mtc-clip-play svg,
+.mtc-icon-btn svg {
+    display: block;
+    flex-shrink: 0;
+}
+
+.mtc-np-meta {
+    flex: 1;
+    min-width: 0;
+}
+
+.mtc-np-title {
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.mtc-np-sub {
+    font-size: 10.5px;
+    opacity: 0.72;
+}
+
+.mtc-np-scrub {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin-top: 6px;
+    font-size: 10.5px;
+    opacity: 0.82;
+}
+
+.mtc-scrub-range {
+    flex: 1;
+    height: 4px;
+    accent-color: var(--accent-color, #4da3ff);
+    cursor: pointer;
+}
+
+/* Captured Clips List */
+.mtc-clips-section {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.mtc-clips-head {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 11px;
+}
+
+.mtc-clips-title {
+    font-weight: 700;
+}
+
+.mtc-clips-ram {
+    margin-left: auto;
+    opacity: 0.7;
+}
+
+.mtc-clips-list {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    max-height: 270px;
+    overflow-y: auto;
+    padding-right: 2px;
+}
+
+.mtc-pin-btn.is-pinned {
+    opacity: 1;
+    color: var(--accent-color, #4da3ff);
+    background: rgba(77, 163, 255, 0.15);
+}
+
+.mtc-empty-clips {
+    padding: 14px 12px;
+    border-radius: 6px;
+    border: 1px dashed rgba(255, 255, 255, 0.14);
+    font-size: 11px;
+    opacity: 0.7;
+    text-align: center;
+    line-height: 1.45;
+}
+
+.mtc-clip-item {
+    border-radius: 6px;
+    padding: 6px 8px;
+    background: rgba(255, 255, 255, 0.035);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mtc-clip-item.active {
+    border-color: var(--accent-color, #4da3ff);
+    background: rgba(77, 163, 255, 0.1);
+}
+
+.mtc-clip-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+.mtc-clip-play {
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    border-radius: 50%;
+    border: 1px solid rgba(255, 255, 255, 0.22);
+    background: transparent;
+    color: inherit;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.mtc-clip-name {
+    flex: 1;
+    min-width: 0;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: text;
+}
+
+.mtc-clip-rename {
+    flex: 1;
+    min-width: 0;
+    font-size: 11.5px;
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--accent-color, #4da3ff);
+    background: rgba(0, 0, 0, 0.35);
+    color: inherit;
+}
+
+.mtc-clip-meta {
+    font-size: 10px;
+    opacity: 0.72;
+    white-space: nowrap;
+}
+
+/* Wide Waveform Trimmer */
+.mtc-trim-box {
+    margin-top: 7px;
+    padding-top: 7px;
+    border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.mtc-trim-wave-wrap {
+    width: 100%;
+    border-radius: 5px;
+    overflow: hidden;
+    background: rgba(0, 0, 0, 0.32);
+}
+
+.mtc-trim-canvas {
+    display: block;
+    width: 100%;
+    height: 50px;
+    touch-action: none;
+}
+
+.mtc-trim-canvas.is-trim {
+    cursor: ew-resize;
+}
+
+.mtc-trim-canvas.is-scrub {
+    cursor: pointer;
+}
+
+.mtc-trim-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: 6px;
+    font-size: 10.5px;
+}
+
+.mtc-trim-actions {
+    display: inline-flex;
+    gap: 5px;
+}
+
+/* Shared Buttons inside Floating Window */
+.mtc-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 600;
+    border-radius: 5px;
+    border: 1px solid var(--background-color-contrast-more, rgba(255, 255, 255, 0.18));
+    background: rgba(255, 255, 255, 0.06);
+    color: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+    line-height: 1;
+}
+
+.mtc-btn:hover:not(:disabled) {
+    border-color: var(--accent-color, #4da3ff);
+    background: rgba(77, 163, 255, 0.16);
+}
+
+.mtc-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+}
+
+.mtc-btn.is-danger {
+    border-color: rgba(231, 76, 60, 0.55);
+    color: #ff6b6b;
+    background: rgba(231, 76, 60, 0.12);
+}
+
+.mtc-btn.recording {
+    background: rgba(231, 76, 60, 0.24);
+    border-color: #e74c3c;
+    color: #ff6b6b;
+}
+
+.mtc-icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 24px;
+    height: 24px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    opacity: 0.75;
+    cursor: pointer;
+    padding: 0;
+    border-radius: 4px;
+    line-height: 1;
+    flex-shrink: 0;
+}
+
+.mtc-icon-btn:hover,
+.mtc-icon-btn.active {
+    opacity: 1;
+    background: rgba(255, 255, 255, 0.1);
+}
+
+.mtc-link-btn {
+    border: none;
+    background: transparent;
+    color: var(--accent-color, #4da3ff);
+    font-size: 11px;
+    cursor: pointer;
+    padding: 0 2px;
+}
+
+.mtc-link-btn:hover {
+    text-decoration: underline;
+}
+
+/* Light theme readability adjustments */
+body.theme-light .mas-popover,
+body.theme-light .mas-info-popover,
+body.theme-light .mtc-window,
+body.theme-light .mtc-tip-popover {
+    background: #ffffff;
+    color: #1c222b;
+    border-color: rgba(0, 0, 0, 0.14);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
+}
+
+body.theme-light .mas-search-input,
+body.theme-light .mtc-clip-item,
+body.theme-light .mtc-trim-wave-wrap,
+body.theme-light .mtc-live-panel {
+    background: rgba(0, 0, 0, 0.04);
+}
+
+body.theme-light div.extra-panel .mas-quick-sources button.mas-source-btn {
+    background: rgba(0, 0, 0, 0.04);
+    border-color: rgba(0, 0, 0, 0.16);
+}
+
+/* Music Player header integration button tweaks */
+.mp-btn.mas-capture-trigger.is-live {
+    border-color: #2ecc71;
+    color: #2ecc71;
+}

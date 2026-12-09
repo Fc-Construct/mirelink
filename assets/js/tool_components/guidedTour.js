@@ -75,6 +75,8 @@
       ".disable-filters": "Bypass EQ with loudness matching (B)",
       "#play-button": "Play / pause (Space)",
       "#send-demo-to-stems": "Split track into individual instruments (desktop)",
+      "#mas-eq-search-btn": "Search 30s iTunes previews (no local files needed)",
+      "#mas-eq-capture-btn": "Route audio from another browser tab into the EQ (Chromium)",
       ".toggle-eq-overlay": "Show EQ curve on graph",
       ".toggle-fft": "Live FFT spectrum behind graph",
       ".toggle-fft-peak": "1s FFT peak hold"
@@ -163,6 +165,7 @@
         clampTo: "div.extra-panel",
         placement: "right",
         items: [
+          { label: "Song Search & Tab Capture", text: "No local files? Pull up 30-second song previews from iTunes or route audio straight from another browser tab (like YouTube or Spotify) into the EQ." },
           { label: "Music Player", text: "Load your local music library to test your EQ across all your tracks." },
           { label: "Uploads", text: "Test with a select track or compare against unique FRs or targets." },
           { label: "Stems (FOH Mixer)", text: "Split a song locally into 4 or 6 instruments (vocals, drums, bass, etc.) to practice EQing individual parts." }

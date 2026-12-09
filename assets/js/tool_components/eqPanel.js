@@ -305,9 +305,12 @@ function addExtra() {
                 }
                 return;
             }
-            const trackInfo = window.mireAudioBridge && typeof window.mireAudioBridge.getDemoTrackSource === "function"
-                ? window.mireAudioBridge.getDemoTrackSource()
+            const activeSource = window.mireAudioSources && typeof window.mireAudioSources.getActiveStemSource === "function"
+                ? window.mireAudioSources.getActiveStemSource()
                 : null;
+            const trackInfo = activeSource || (window.mireAudioBridge && typeof window.mireAudioBridge.getDemoTrackSource === "function"
+                ? window.mireAudioBridge.getDemoTrackSource()
+                : null);
             if (trackInfo && typeof window.openStemMixerWithTrack === "function") {
                 window.openStemMixerWithTrack(trackInfo);
             } else if (typeof window.toggleStemMixer === "function") {
@@ -3293,6 +3296,12 @@ function addExtra() {
                     seekable: false
                 };
             }
+            const asState = window.mireAudioSources && typeof window.mireAudioSources.getAudioState === "function"
+                ? window.mireAudioSources.getAudioState()
+                : null;
+            if (asState && (isExternalPlaying || asState.isPlaying || asState.source === "tab-live")) {
+                return asState;
+            }
             if ((isExternalPlaying || mpActive) && mpActive) {
                 const mpAudio = window.__mireMusicPlayerAudio || (isExternalPlaying ? currentAudio : null);
                 const dur = (mpAudio && isFinite(mpAudio.duration) && mpAudio.duration > 0) ? mpAudio.duration : 0;
@@ -3324,6 +3333,10 @@ function addExtra() {
         },
         seekActiveAudio: (sec) => {
             const state = window.mireEQBridge.getAudioState();
+            if (state.source === "preview" || state.source === "captured-clip") {
+                window.mireAudioSources?.seek?.(sec);
+                return;
+            }
             let el = null;
             if (state.source === "music") {
                 el = window.__mireMusicPlayerAudio || (currentAudio && currentAudio !== demoAudio ? currentAudio : null);
@@ -3339,6 +3352,10 @@ function addExtra() {
             if (audioState.source === "stems") {
                 let smBtn = document.querySelector("#mire-stem-mixer .sm-console-play-btn");
                 if (smBtn) { smBtn.click(); return; }
+            } else if (audioState.source === "preview" || audioState.source === "captured-clip") {
+                if (window.mireAudioSources?.togglePlay?.()) return;
+            } else if (audioState.source === "tab-live") {
+                return;
             } else if (audioState.source === "music") {
                 let mpBtn = document.querySelector("#mire-music-player .mp-play-btn");
                 if (mpBtn) { mpBtn.click(); return; }
@@ -3346,6 +3363,7 @@ function addExtra() {
             let playBtn = document.getElementById("play-button");
             if (playBtn) playBtn.click();
         },
+        notifyAudioState: () => emitEQBridge({ type: "audio-state" }),
         subscribe: (fn) => {
             if (typeof fn !== "function") return () => {};
             eqBridgeListeners.add(fn);
@@ -4475,6 +4493,10 @@ function addExtra() {
             if (songProgressSlider) songProgressSlider.value = 0;
         };
 
+        let previewAudio = null;
+        let previewSource = null;
+        let previewTrackMeta = null;
+
         const resolveDemoTrack = () => {
             if (!eqTrack) return;
             switch (eqTrack.value) {
@@ -4491,6 +4513,22 @@ function addExtra() {
                     toneGenSlider.classList.add("hidden");
                     demoAudio = scarletFireAudio;
                     demoSource = scarletFireSource;
+                    break;
+                case "song-preview":
+                    if (!previewAudio || !previewSource || !previewTrackMeta) {
+                        eqTrack.value = "pink";
+                        toneGenActive = false;
+                        toneGenRange.classList.add("hidden");
+                        toneGenSlider.classList.add("hidden");
+                        demoAudio = pinkNoiseAudio;
+                        demoSource = pinkNoiseSource;
+                        break;
+                    }
+                    toneGenActive = false;
+                    toneGenRange.classList.add("hidden");
+                    toneGenSlider.classList.add("hidden");
+                    demoAudio = previewAudio;
+                    demoSource = previewSource;
                     break;
                 case "custom-eq-track":
                     if (!uploadedAudio || !uploadedSource) {
@@ -4605,12 +4643,94 @@ function addExtra() {
         window.mireAudioBridge = {
             getAudioContext: () => audioContext,
             createMediaSource: (audioEl) => audioContext.createMediaElementSource(audioEl),
+            loadDemoPreview: async ({ url, title, artist }) => {
+                if (!url || !eqTrack) return false;
+                if (!previewAudio) {
+                    previewAudio = document.createElement("audio");
+                    previewAudio.crossOrigin = "anonymous";
+                    previewAudio.loop = true;
+                    previewAudio.preload = "auto";
+                    previewSource = audioContext.createMediaElementSource(previewAudio);
+                    attachAudioTrackListeners(previewAudio);
+                }
+                if (typeof externalYieldCallback === "function") {
+                    const prevYield = externalYieldCallback;
+                    externalYieldCallback = null;
+                    try { prevYield(); } catch (_) {}
+                }
+                if (toneGenActive && toneGeneratorOsc) {
+                    try { toneGeneratorOsc.stop(); } catch (_) {}
+                    toneGeneratorOsc = null;
+                } else if (demoAudio && !demoAudio.paused) {
+                    demoAudio.pause();
+                    demoAudio.currentTime = 0;
+                }
+
+                previewTrackMeta = {
+                    url,
+                    title: title || "Song Preview",
+                    artist: artist || ""
+                };
+
+                let opt = eqTrack.querySelector('option[value="song-preview"]');
+                if (!opt) {
+                    opt = document.createElement("option");
+                    opt.value = "song-preview";
+                    eqTrack.appendChild(opt);
+                }
+                const shortLabel = artist ? `${title} — ${artist}` : (title || "Song Preview");
+                opt.textContent = shortLabel;
+                eqTrack.value = "song-preview";
+                syncEqTrackWidth(eqTrack);
+
+                resetDemoTransportUI();
+                resolveDemoTrack();
+                currentAudio = demoAudio;
+                currentSource = demoSource;
+                updateAudioFilters();
+
+                if (previewAudio.src !== url) {
+                    previewAudio.src = url;
+                    previewAudio.load();
+                } else {
+                    previewAudio.currentTime = 0;
+                }
+
+                if (audioContext.state === "suspended") {
+                    try { await audioContext.resume(); } catch (_) {}
+                }
+                try {
+                    await previewAudio.play();
+                    isPlayingAudio = true;
+                    startFftLoop();
+                    if (playButton) {
+                        playButton.classList.add("playing");
+                        playButton.innerHTML = SVG_ICON.pause;
+                    }
+                    emitEQBridge({ type: "audio-state" });
+                    return true;
+                } catch (_) {
+                    isPlayingAudio = false;
+                    resetDemoTransportUI();
+                    emitEQBridge({ type: "audio-state" });
+                    return false;
+                }
+            },
             getDemoTrackSource: (preferredVal) => {
                 const sel = preferredVal || (eqTrack ? eqTrack.value : "");
                 if (sel === "custom-eq-track") {
                     if (!uploadedFile) return null;
                     const cleanTitle = (uploadedFile.name || "Uploaded Song").replace(/\.[^/.]+$/, "") || "Uploaded Song";
                     return { file: uploadedFile, title: cleanTitle, sourceLabel: "EQ Demo" };
+                }
+                if (sel === "song-preview" && previewTrackMeta) {
+                    return {
+                        url: previewTrackMeta.url,
+                        title: previewTrackMeta.title,
+                        artist: previewTrackMeta.artist || "",
+                        sourceLabel: "Song Preview (30s · RAM-only)",
+                        ramOnly: true
+                    };
                 }
                 if (sel === "scarlet") {
                     return {

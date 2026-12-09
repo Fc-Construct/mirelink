@@ -223,10 +223,10 @@ export function createStemAudioBus({ onBridgeState, onPreviewTick, onPreviewStop
         }
         claimBridge();
 
-        // Use an 80ms buffer only on cold start right after GPU handoff;
+        // Use a 150ms buffer on cold start right after GPU handoff (prevents hitching on Tab Capture / FLAC clips);
         // regular Play/Resume/Seek starts in 8ms for instant response.
         const startPos = Math.max(0, Math.min(clipDuration - 0.02, fromOffset || 0));
-        const leadSec = warmStart ? 0.08 : 0.008;
+        const leadSec = warmStart ? 0.15 : 0.008;
         const syncTime = ctx.currentTime + leadSec;
 
         mg.gain.cancelScheduledValues(ctx.currentTime);

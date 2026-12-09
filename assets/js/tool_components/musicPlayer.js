@@ -64,10 +64,15 @@
         const vh = Math.max(window.innerHeight || 800, 640);
         const width = Math.min(760, vw - 40);
         const height = Math.min(480, vh - 80);
+        const sidebar = document.querySelector("div.extra-panel, section.parts-left, div.controls");
+        const sidebarRight = (sidebar && sidebar.getBoundingClientRect().width > 0)
+            ? Math.round(sidebar.getBoundingClientRect().right)
+            : 380;
+        const defaultX = Math.max(20, Math.min(vw - width - 20, sidebarRight + 16));
         return {
             mode: "closed",
-            x: Math.max(24, Math.round(vw - width - 28)),
-            y: Math.max(24, Math.round(vh - height - 28)),
+            x: defaultX,
+            y: 48,
             width,
             height,
             miniWidth: 400,
@@ -2473,6 +2478,8 @@
                     </div>
                     <div class="mp-header-actions">
                         <button type="button" class="mp-btn mp-reconnect-btn hidden" title="Restore read access or re-link saved tracks">Reconnect</button>
+                        <button type="button" class="mp-btn mp-song-search-btn mas-search-trigger" title="Search any song (30-second 256 kbps AAC preview)">Search</button>
+                        <button type="button" class="mp-btn mp-tab-capture-btn mas-capture-trigger" data-short-label="Tab Audio" title="Capture live audio from any browser tab (YouTube, Spotify Web, etc.)"><span>Tab Audio</span></button>
                         <button type="button" class="mp-btn mp-send-stems-btn" title="Send active track to FOH Stem Mixer">${SVG.stems}<span>Stems</span></button>
                         <button type="button" class="mp-btn mp-add-files-btn" title="Add local audio files">+ Files</button>
                         <button type="button" class="mp-btn mp-add-folder-btn" title="Scan a local music folder">+ Folder</button>
@@ -2802,6 +2809,18 @@
         dom.addFilesBtn.addEventListener("click", handleAddFilesClick);
         dom.addFolderBtn.addEventListener("click", handleAddFolderClick);
         dom.reconnectBtn.addEventListener("click", reconnectLibraryPermissions);
+        const mpSongSearchBtn = rootEl.querySelector(".mp-song-search-btn");
+        if (mpSongSearchBtn) {
+            mpSongSearchBtn.addEventListener("click", () => {
+                window.mireAudioSources?.openSearch?.(mpSongSearchBtn);
+            });
+        }
+        const mpTabCaptureBtn = rootEl.querySelector(".mp-tab-capture-btn");
+        if (mpTabCaptureBtn) {
+            mpTabCaptureBtn.addEventListener("click", () => {
+                window.mireAudioSources?.toggleCapture?.(mpTabCaptureBtn);
+            });
+        }
 
         dom.fileInput.addEventListener("change", async (e) => {
             const files = Array.from(e.target.files || []);

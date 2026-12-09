@@ -247,6 +247,15 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
 
         activeCacheKey = entry.key;
         activeConsoleTitle = entry.title || "Track";
+        const isRamOnly = !!entry.ramOnly;
+        if (dom.downloadBtn) {
+            dom.downloadBtn.disabled = isRamOnly;
+            dom.downloadBtn.textContent = isRamOnly ? "RAM-only" : "Download ▾";
+            dom.downloadBtn.title = isRamOnly
+                ? "Previews and tab captures stay in memory only — upload your own track to export stems"
+                : "Download separated stems as WAV or FLAC (.zip)";
+        }
+        if (dom.downloadMenu) dom.downloadMenu.classList.add("hidden");
         state.stemCount = entry.stemCount === 6 ? 6 : 4;
         saveWindowState(state);
         updateStemModeCardsUI();
@@ -299,7 +308,7 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
     }
 
     // ---------- Track Loading & Stem Processing ----------
-    async function loadAudioSource({ file, url, title, artist, sourceLabel }) {
+    async function loadAudioSource({ file, url, title, artist, sourceLabel, ramOnly = false }) {
         ensureMounted();
         audioBus.stopPreview(false);
         audioBus.stopConsole(false);
@@ -338,6 +347,7 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
                 title: resolvedTitle,
                 artist: artist || "",
                 sourceLabel: sourceLabel || "Local File",
+                ramOnly: !!ramOnly,
                 blobUrl,
                 audioBuffer,
                 duration: audioBuffer.duration
@@ -414,6 +424,7 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
                     key: cacheKey,
                     title: sourceTrack.title,
                     artist: sourceTrack.artist || "",
+                    ramOnly: !!sourceTrack.ramOnly,
                     startSec,
                     endSec,
                     clipMode: state.clipMode,
@@ -694,6 +705,11 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
         dom.downloadBtn?.addEventListener("click", (e) => {
             e.stopPropagation();
             if (isExporting) return;
+            const activeEntry = activeCacheKey ? stemResultCache.get(activeCacheKey) : null;
+            if (activeEntry?.ramOnly) {
+                notify("Previews and tab captures stay in memory only — upload your own track to export stems.");
+                return;
+            }
             const hidden = dom.downloadMenu.classList.toggle("hidden");
             dom.downloadBtn.setAttribute("aria-expanded", String(!hidden));
         });

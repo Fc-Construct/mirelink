@@ -7,10 +7,15 @@ export function defaultWindowState() {
     const vh = Math.max(window.innerHeight || 800, 640);
     const width = Math.min(720, vw - 48);
     const height = Math.min(600, vh - 64);
+    const sidebar = document.querySelector("div.extra-panel, section.parts-left, div.controls");
+    const sidebarRight = (sidebar && sidebar.getBoundingClientRect().width > 0)
+        ? Math.round(sidebar.getBoundingClientRect().right)
+        : 380;
+    const defaultX = Math.max(20, Math.min(vw - width - 20, sidebarRight + 16));
     return {
         mode: "closed",
-        x: Math.max(24, Math.round((vw - width) / 2)),
-        y: Math.max(24, Math.round((vh - height) / 2)),
+        x: defaultX,
+        y: 48,
         width,
         height,
         miniWidth: 360,
@@ -54,9 +59,15 @@ export function saveWindowState(state) {
 
 export function bringMixerToFront(rootEl) {
     if (!rootEl) return;
-    const mp = document.getElementById("mire-music-player");
-    const mpZ = mp ? parseInt(window.getComputedStyle(mp).zIndex, 10) || 1200 : 1200;
-    rootEl.style.zIndex = String(Math.max(1210, mpZ + 1));
+    let maxZ = 1210;
+    ["mire-music-player", "mire-eq-lab", "mire-tab-capture"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) {
+            const z = parseInt(window.getComputedStyle(el).zIndex, 10);
+            if (Number.isFinite(z)) maxZ = Math.max(maxZ, z);
+        }
+    });
+    rootEl.style.zIndex = String(maxZ + 1);
 }
 
 export function applyWindowGeometry(rootEl, state, onResizeFrame) {

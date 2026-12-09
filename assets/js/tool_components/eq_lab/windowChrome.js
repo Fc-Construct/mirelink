@@ -11,11 +11,16 @@ export function defaultWindowState() {
     const vh = Math.max(window.innerHeight || 800, 640);
     const width = Math.min(500, vw - 48);
     const height = Math.min(495, vh - 72);
+    const sidebar = document.querySelector("div.extra-panel, section.parts-left, div.controls");
+    const sidebarRight = (sidebar && sidebar.getBoundingClientRect().width > 0)
+        ? Math.round(sidebar.getBoundingClientRect().right)
+        : 380;
+    const defaultX = Math.max(20, Math.min(vw - width - 20, sidebarRight + 16));
     return {
         mode: "closed", // "closed" | "expanded" | "minimized"
         activeTab: "history", // "history" | "blind"
-        x: Math.max(24, Math.round(vw - width - 32)),
-        y: Math.max(24, Math.round(vh - height - 32)),
+        x: defaultX,
+        y: 56,
         width,
         height,
         miniWidth: 320
