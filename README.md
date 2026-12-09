@@ -17,7 +17,7 @@ Most Squiglink instances are built around coupler rigs (like 711 or 5128). This 
 
 If you're already familiar with Squiglink, here's the short list of the key updates and features added to MIRElink (click any item to jump to how it works):
 
-* **[IEC 25 dB/decade plotting, 7 curated themes & 4K 16:9 exports](#graph-styling--exports):** Standardized acoustic aspect ratio, direct 4K Save (`E`) and clipboard screenshots, inline-editable graph headers, color-blind safe palette, 7 full-app themes (**Dracula** default), and compact share URLs.
+* **[IEC 25 dB/decade plotting, 7 curated themes & 4K 16:9 exports](#graph-styling--exports):** Standardized acoustic aspect ratio, direct 4K Save (`E`) and clipboard screenshots, inline-editable graph headers, color-blind safe palette, 7 full-app themes (**Dark Mode** default), and compact share URLs.
 * **[Open-canal multi-seating & variant controls](#browsing-channels-seatings--reference-views):** Independent `Left`, `Right`, and `L+R` pills with individual `L1..R3` seatings, expandable pad/glasses variant trees, inline pinning, and live custom tilt presets anchored at 500 Hz.
 * **[Find Similar matcher](#how-find-similar-works):** Ranks the Top 5 closest headphones in the database for any single plotted curve, EQ, upload, or target using a 60/18/22 perceptual sub-band match.
 * **[Calculate band tool, locked Inspect & Spread shading](#analysis-tools):** Drag any frequency range for `Δ L/R`, `Δ Models`, and `Δ vs. Ref`, keep Inspect labels from swapping when curves cross, and overlay min–max seating variance.
@@ -48,7 +48,7 @@ The graph title builds itself from the active headphones joined with `" vs. "`, 
 
 #### Layout, Theming (`theme.js`) & Compact Share URLs
 * The frequency region bar (`Sub bass` through `Upper Treble/Air`) sits directly above `div.graph-sizer`, aligned to the log X-axis on desktop with container-width (`cqw`) typography that scales smoothly as the graph resizes. On desktop, dragging the bottom handle bar (`div.graph-resize-bar`) proportionally shrinks or expands the viewport graph (double-click to reset) without affecting 4K exports. Site branding (`Fc-Construct`), social links, and `Gaming Imaging Test Lab` / `Reviewer App` links sit at the top of the left sidebar (`header.header`) so the graph starts right at the top of the viewport.
-* **7-Theme System (`style-alt-theme.css`, `themes.css`, `theme.js`):** Defaults to **Dracula (`theme-dracula`)** and cycles through **Dracula**, **Dark Mode** (Studio Black), **Light Mode** (softened gallery paper & charcoal), **Monokai**, **Tokyo Night**, **TR-808**, and **Rosé Pine** via a toolbar icon button (`button#theme.toolbar-theme-toggle`) beside `Guide` with custom per-theme SVG icons (also accessible in the mobile toolbar). Core Light/Dark tokens live in `style-alt-theme.css`, while the 5 custom palettes live in a modular `themes.css` controlled by `ACTIVE_THEMES` in `theme.js`. Switching themes updates `data-theme-mode="dark" | "light"` on `<body>` so all floating sub-windows (**EQ Lab**, **FOH Stem Mixer**, **Music Player**, **Audio Sources**, **Annotate**, **Find Similar**, **Quick Guide**) and the dotted `10 dB` tilt target curve (`--graph-target-text`) inherit the active palette automatically.
+* **7-Theme System (`style-alt-theme.css`, `themes.css`, `theme.js`):** Defaults to **Dark Mode (`theme-dark`)** (Studio Black) and cycles through **Dark Mode**, **Light Mode** (softened gallery paper & charcoal), **Dracula**, **Monokai**, **Tokyo Night**, **TR-808**, and **Rosé Pine** via a toolbar icon button (`button#theme.toolbar-theme-toggle`) beside `Guide` with custom per-theme SVG icons (also accessible in the mobile toolbar). Core Light/Dark tokens live in `style-alt-theme.css`, while the 5 custom palettes live in a modular `themes.css` controlled by `ACTIVE_THEMES` in `theme.js`. Switching themes updates `data-theme-mode="dark" | "light"` on `<body>` so all floating sub-windows (**EQ Lab**, **FOH Stem Mixer**, **Music Player**, **Audio Sources**, **Annotate**, **Find Similar**, **Quick Guide**) and the dotted `10 dB` tilt target curve (`--graph-target-text`) inherit the active palette automatically.
 * Share links (`graphtool.js`, `eqPanel.js`) use compact params like `?s=Model_A,Model_B` and omit default target/slider/`500 Hz` values to keep URLs short, while preserving custom targets (`r=0`), preference sliders (`t`, `b`, `tr`, `e`), normalization (`n=200` or `n=60d`), seating spread (`sp=1`), and active EQ (`eq=...`). Older `?share=...` URLs still work.
 
 ---
@@ -179,7 +179,7 @@ Instead of probing filenames over HTTP at runtime like stock Squiglink, MIRElink
 * At runtime (`graphtool.js`), two in-memory caches (`rawFileCache` and `parsedResultCache`) make switching back to a model instant. Two seconds after load, `requestIdleCallback` starts sequentially pre-loading the rest of the library in the background; clicking a model mid-prefetch joins the existing `Promise` (`inFlightLoads`) instead of fetching it twice.
 
 #### Quick Guide & Keyboard Shortcuts (`guidedTour.js`, `guided-tour.css`)
-Implemented as a self-contained overlay layer with all copy (the first-visit prompt, 6-step walkthrough, top-right `Guide` toggle, hover tooltips, global shortcuts `I`, `C`, `S`, `L`, `B`, `E`, `Space`, `?`, `Esc`, and sidebar `ⓘ` popovers `#eq-info-popover` / `#upload-info-popover`) kept in a single `GUIDE_CONFIG` block at the top of `guidedTour.js`.
+Implemented as a self-contained overlay layer with all copy (the first-visit prompt, 7-step walkthrough, top-right `Guide` toggle, hover tooltips, global shortcuts `I`, `C`, `S`, `L`, `B`, `E`, `Space`, `?`, `Esc`, and sidebar `ⓘ` popovers `#eq-info-popover` / `#upload-info-popover`) kept in a single `GUIDE_CONFIG` block at the top of `guidedTour.js`.
 
 #### Dev Sandbox Asset Mirroring (`vite.config.ts`)
 In the preview environment, `/public/` acts as the static serving root. A Vite plugin (`autoSyncAssetsPlugin` in `vite.config.ts`) automatically mirrors `/assets/` into `/public/assets/` (plus `README.md`) on startup, build, and requests so all edits stay in `/assets/`.
@@ -191,7 +191,7 @@ MIRElink runs 100% client-side with no user accounts or server uploads. All pers
 
 | Storage Layer | Key / Store Name | What It Saves | Typical Footprint | Persists Across Reload? |
 | :--- | :--- | :--- | :--- | :---: |
-| **`localStorage`** | `theme-pref` | Selected theme (Dracula default; 7 themes total) | < 1 KB | Yes |
+| **`localStorage`** | `theme-pref` | Selected theme (Dark Mode default; 7 themes total) | < 1 KB | Yes |
 | **`localStorage`** | `mirelink_custom_views_v1` | Saved Custom Reference Views (`CUSTOM 1`, `2`, ...) & tilt sliders | < 10 KB | Yes |
 | **`localStorage`** | `mirelink_saved_eq_v1` | Saved Parametric EQ presets (`CUSTOM EQ 1`, `2`, ...) | < 20 KB | Yes |
 | **`localStorage`** | `mirelink_eq_history_v1` | Per-preset & Sandbox branching EQ History Trees (capped at 150 nodes/tree) | < 100 KB | Yes |

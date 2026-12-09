@@ -1,14 +1,14 @@
 // Floating Theme Switcher
-// Persists choice in localStorage as `theme-pref`. Default is `theme-dracula`.
+// Persists choice in localStorage as `theme-pref`. Default is `theme-dark`.
 // To bypass or remove any theme, simply comment out its key in ACTIVE_THEMES.
 (function () {
     "use strict";
 
     // Ordered cycle list (index 0 is default) — comment out any theme to bypass it cleanly
     const ACTIVE_THEMES = [
-        "theme-dracula",
         "theme-dark",
         "theme-default",
+        "theme-dracula",
         "theme-monokai",
         "theme-tokyo",
         "theme-808",

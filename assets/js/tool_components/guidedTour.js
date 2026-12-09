@@ -170,6 +170,18 @@
           { label: "Uploads", text: "Test with a select track or compare against unique FRs or targets." },
           { label: "Stems (FOH Mixer)", text: "Split a song locally into 4 or 6 instruments (vocals, drums, bass, etc.) to practice EQing individual parts." }
         ]
+      },
+      {
+        id: "themes",
+        title: "Themes",
+        tab: "models",
+        selectors: ["button#theme"],
+        pad: 4,
+        placement: "bottom-end",
+        items: [
+          { label: "7 built-in themes", text: "Click the theme icon beside Guide to cycle through Dark, Light, Dracula, Monokai, Tokyo Night, TR-808, and Rosé Pine." },
+          { label: "Full-app styling", text: "Applies across the graph, 4K exports, and every floating tool, and remembers your pick automatically." }
+        ]
       }
     ],
 
