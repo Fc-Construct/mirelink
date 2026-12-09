@@ -25,19 +25,10 @@
   overflow: visible;
 }
 
-body.theme-default #mire-stem-mixer {
+body[data-theme-mode="light"] #mire-stem-mixer {
   --sm-strip-bg: rgba(0, 0, 0, 0.03);
   --sm-meter-off: rgba(0, 0, 0, 0.14);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18), 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-body.theme-contrast #mire-stem-mixer {
-  --sm-surface-chrome: #efefef;
-  --sm-border-subtle: rgba(0, 0, 0, 0.22);
-  --sm-hover-bg: #e2e2e5;
-  --sm-strip-bg: rgba(0, 0, 0, 0.035);
-  --sm-meter-off: rgba(0, 0, 0, 0.14);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24), 0 2px 10px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16), 0 2px 10px rgba(0, 0, 0, 0.09);
 }
 
 #mire-stem-mixer.hidden {
@@ -1192,8 +1183,7 @@ body.theme-contrast #mire-stem-mixer {
   border: 1px solid var(--background-color-contrast-more);
 }
 
-body.theme-default #mire-stem-mixer .sm-meter,
-body.theme-contrast #mire-stem-mixer .sm-meter {
+body[data-theme-mode="light"] #mire-stem-mixer .sm-meter {
   background-color: rgba(0, 0, 0, 0.08);
 }
 

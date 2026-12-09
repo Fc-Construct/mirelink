@@ -1,7 +1,7 @@
 /* ============================================================================
    MIRElink Standalone "Find Similar" Component Styles
    Consistent with native sidebar phone-item & variant-tree design across
-   Light (:root), Dark (body.theme-dark), and Contrast (body.theme-contrast).
+   Inherits Light (:root) and all Dark themes via shared CSS variables.
    ============================================================================ */
 
 /* Toolbar Button (#similarBtn) */

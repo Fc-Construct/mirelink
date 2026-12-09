@@ -1,116 +1,123 @@
 
-/* Primary color theme */
+/* ==========================================================================
+   Mirelink Theme Tokens — Light (:root), Studio Black (theme-dark), Neon (theme-neon)
+   ========================================================================== */
+
+/* Light Mode — Softened neutral gallery paper + charcoal ink (high clarity, zero glare) */
 :root {
     color-scheme: light;
-    --accent-color: hsl(0, 0%, 28%);
-    --accent-color-contrast: hsl(0, 0%, 50%);
+    --accent-color: #27272a;
+    --accent-color-contrast: #52525b;
 
-    --background-color: hsl(0, 0%, 96%);
-    --background-color-contrast: hsl(0, 0%, 90%);
-    --background-color-contrast-more: hsl(0, 0%, 65%);
-    --background-color-graph: hsl(0, 0%, 100%);
-    
-    --background-color-inputs: hsl(0, 0%, 100%);
-    --background-color-selected: hsl(0, 0%, 88%);
-    --font-color-selected: hsl(0, 0%, 0%);
+    --background-color: #f3f2ee;
+    --background-color-contrast: #dad8d2;
+    --background-color-contrast-more: #a6a49d;
+    --background-color-graph: #faf9f6;
 
-    --card-unselected-bg: #ffffff;
-    --card-unselected-text: #18181b;
-    --card-highlight-bg: #eaeaea;
-    --card-highlight-text: #18181b;
-    --tree-bg-unselected: #e8e8e8;
-    --tree-bg-selected: #dadada;
-    --tree-active-pill-bg: #c4c4c7;
-    --tree-active-text: #000000;
-    --tree-inactive-text: #222222;
-    
-    --font-color-primary: hsl(0, 0%, 10%);
-    --font-color-secondary: hsl(0, 0%, 100%);
-    --font-color-inputs: hsl(0, 0%, 50%);
+    --background-color-inputs: #faf9f6;
+    --background-color-selected: #e6e4de;
+    --font-color-selected: #18181b;
 
-    --graph-axis-text: hsl(0, 0%, 20%);
-    --graph-target-text: hsl(0, 0%, 45%);
-    --graph-grid-line: hsl(0, 0%, 80%);
-    --inspector-bg: hsl(0, 0%, 98%);
-    --inspector-border: hsl(0, 0%, 80%);
-    --inspector-text: hsl(0, 0%, 10%);
-    
+    /* Matches --background-color so unselected brand/model rows stay flush & seamless */
+    --card-unselected-bg: #f3f2ee;
+    --card-unselected-text: #27272a;
+    --card-highlight-bg: #27272a;
+    --card-highlight-text: #faf9f6;
+    --tree-bg-unselected: #e8e6e0;
+    --tree-bg-selected: #dedcd5;
+    --tree-active-pill-bg: #27272a;
+    --tree-active-text: #faf9f6;
+    --tree-inactive-text: #3f3f46;
+
+    --font-color-primary: #1c1c1e;
+    --font-color-secondary: #faf9f6;
+    --font-color-inputs: #52525b;
+
+    --graph-axis-text: #27272a;
+    --graph-target-text: #52525b;
+    --graph-grid-line: #d4d2cb;
+    --inspector-bg: #faf9f6;
+    --inspector-border: #8e8c85;
+    --inspector-text: #1c1c1e;
+
     --font-primary: 'Open Sans', sans-serif;
     --font-secondary: monospace;
-    
-    --scrollbar-color: 255,255,255;
-    --scrollbar-accent: 0,0,0;
-    
-    --header-color: hsl(0, 0%, 93%);
-    --header-links-color: hsl(0, 0%, 10%);
-    --header-menu-icon-color: hsl(0, 0%, 10%);
-    --header-pill-bg: hsl(0, 0%, 100%);
-    --header-pill-border: hsl(0, 0%, 72%);
-    --header-pill-bg-hover: hsl(0, 0%, 88%);
-    --header-pill-border-hover: hsl(0, 0%, 42%);
-    
+
+    --scrollbar-color: 243,242,238;
+    --scrollbar-accent: 39,39,42;
+
+    --header-color: #eae8e2;
+    --header-links-color: #1c1c1e;
+    --header-menu-icon-color: #1c1c1e;
+    --header-pill-bg: #faf9f6;
+    --header-pill-border: #b5b3ac;
+    --header-pill-bg-hover: #e2e0d9;
+    --header-pill-border-hover: #27272a;
+
     --logo-filter: invert(1.0);
     --svg-filter: none;
 
-    --eq-overlay-color: #d97706;
-    --eq-overlay-fill: rgba(217, 119, 6, 0.09);
-    --eq-overlay-ref: rgba(217, 119, 6, 0.34);
-    --fft-fill: rgba(2, 132, 199, 0.16);
-    --fft-stroke: rgba(2, 132, 199, 0.42);
-    --fft-pre-fill: rgba(100, 116, 139, 0.16);
-    --fft-pre-stroke: rgba(100, 116, 139, 0.45);
-    --fft-peak-stroke: rgba(217, 119, 6, 0.78);
+    --eq-overlay-color: #b45309;
+    --eq-overlay-fill: rgba(180, 83, 9, 0.10);
+    --eq-overlay-ref: rgba(180, 83, 9, 0.42);
+    --fft-fill: rgba(3, 105, 161, 0.16);
+    --fft-stroke: rgba(3, 105, 161, 0.5);
+    --fft-pre-fill: rgba(63, 63, 70, 0.16);
+    --fft-pre-stroke: rgba(63, 63, 70, 0.55);
+    --fft-peak-stroke: rgba(180, 83, 9, 0.85);
 }
 
+/* Studio Black (Default Dark Mode) — Clean original hierarchy + subtle structure & amber focus signal */
 body.theme-dark {
     color-scheme: dark;
-    --accent-color: hsl(0, 0%, 100%);
-    --accent-color-contrast: hsl(0, 0%, 50%);
+    --accent-color: #f4f4f5;
+    --accent-color-contrast: #b4b4be;
 
-    --background-color: hsl(0, 0%, 6%);
-    --background-color-contrast: hsl(0, 0%, 15%);
-    --background-color-contrast-more: hsl(0, 0%, 30%);
-    --background-color-graph: hsl(0, 0%, 8%);
+    --background-color: #0f0f11;
+    --background-color-contrast: #1e1e24;
+    --background-color-contrast-more: #383842;
+    --background-color-graph: #141417;
 
-    --background-color-inputs: hsl(0, 0%, 15%);
-    --background-color-selected: hsl(0, 0%, 18%);
-    --font-color-selected: hsl(0, 0%, 100%);
+    --background-color-inputs: #18181c;
+    --background-color-selected: #232329;
+    --font-color-selected: #ffffff;
 
-    --card-unselected-bg: #0f0f0f;
-    --card-unselected-text: #d9d9d9;
-    --card-highlight-bg: #eaeaea;
-    --card-highlight-text: #18181b;
-    --tree-bg-unselected: #1c1c1e;
-    --tree-bg-selected: #dadada;
-    --tree-active-pill-bg: #c4c4c7;
-    --tree-active-text: #000000;
-    --tree-inactive-text: #222222;
+    /* Matches --background-color so unselected brand/model rows stay flush & seamless */
+    --card-unselected-bg: #0f0f11;
+    --card-unselected-text: #dcdce0;
+    --card-highlight-bg: #ededf0;
+    --card-highlight-text: #111114;
+    --tree-bg-unselected: #1c1c21;
+    --tree-bg-selected: #e2e2e6;
+    --tree-active-pill-bg: #d4d4d8;
+    --tree-active-text: #09090b;
+    --tree-inactive-text: #27272a;
 
-    --font-color-primary: hsl(0, 0%, 85%);
-    --font-color-secondary: hsl(0, 0%, 0%);
-    --font-color-inputs: hsl(0, 0%, 60%);
+    --font-color-primary: #e4e4e7;
+    --font-color-secondary: #0b0b0d;
+    --font-color-inputs: #a1a1aa;
 
-    --graph-axis-text: hsl(0, 0%, 85%);
-    --graph-target-text: hsl(0, 0%, 65%);
-    --graph-grid-line: hsl(0, 0%, 30%);
-    --inspector-bg: hsl(0, 0%, 14%);
-    --inspector-border: hsl(0, 0%, 35%);
-    --inspector-text: hsl(0, 0%, 90%);
+    --graph-axis-text: #d8d8de;
+    --graph-target-text: #a1a1aa;
+    --graph-grid-line: #282830;
+    --inspector-bg: #17171c;
+    --inspector-border: #3c3c46;
+    --inspector-text: #f4f4f5;
 
     --font-primary: 'Open Sans', sans-serif;
     --font-secondary: monospace;
 
-    --scrollbar-color: 0,0,0;
-    --scrollbar-accent: 255,255,255;
+    --scrollbar-color: 15,15,17;
+    --scrollbar-accent: 228,228,231;
 
-    --header-color: hsl(0, 0%, 0%);
-    --header-links-color: hsl(0, 0%, 100%);
-    --header-menu-icon-color: hsl(0, 0%, 100%);
-    --header-pill-bg: rgba(255, 255, 255, 0.07);
-    --header-pill-border: rgba(255, 255, 255, 0.2);
-    --header-pill-bg-hover: rgba(255, 255, 255, 0.16);
-    --header-pill-border-hover: rgba(255, 255, 255, 0.42);
-    
+    --header-color: #000000;
+    --header-links-color: #f4f4f5;
+    --header-menu-icon-color: #f4f4f5;
+    --header-pill-bg: rgba(255, 255, 255, 0.06);
+    --header-pill-border: #2c2c34;
+    --header-pill-bg-hover: rgba(255, 255, 255, 0.12);
+    --header-pill-border-hover: #f59e0b;
+
     --logo-filter: invert(1.0);
     --svg-filter: invert(1);
 
@@ -124,66 +131,20 @@ body.theme-dark {
     --fft-peak-stroke: rgba(250, 204, 21, 0.78);
 }
 
-body.theme-contrast {
-    color-scheme: light;
-    --accent-color: hsl(0, 0%, 20%);
-    --accent-color-contrast: hsl(0, 0%, 0%);
+/* Subtle Studio Black zone hairline & tactile amber focus accent */
+body.theme-dark .header {
+    border-bottom: 1px solid #24242b;
+}
 
-    --background-color: hsl(0, 0%, 100%);
-    --background-color-contrast: hsl(0, 0%, 0%);
-    --background-color-contrast-more: hsl(0, 0%, 0%);
-    --background-color-graph: hsl(0, 0%, 100%);
-    
-    --background-color-inputs: hsl(0, 0%, 100%);
-    --background-color-selected: hsl(0, 0%, 90%);
-    --font-color-selected: hsl(0, 0%, 0%);
+body.theme-dark .search:focus,
+body.theme-dark input:focus-visible {
+    border-color: #f59e0b;
+    outline: none;
+}
 
-    --card-unselected-bg: #ffffff;
-    --card-unselected-text: #000000;
-    --card-highlight-bg: #eaeaea;
-    --card-highlight-text: #18181b;
-    --tree-bg-unselected: #e0e0e0;
-    --tree-bg-selected: #dadada;
-    --tree-active-pill-bg: #c4c4c7;
-    --tree-active-text: #000000;
-    --tree-inactive-text: #222222;
-    
-    --font-color-primary: hsl(0, 0%, 0%);
-    --font-color-secondary: hsl(0, 0%, 100%);
-    --font-color-inputs: hsl(0, 0%, 0%);
-
-    --graph-axis-text: hsl(0, 0%, 0%);
-    --graph-target-text: hsl(0, 0%, 35%);
-    --graph-grid-line: hsl(0, 0%, 50%);
-    --inspector-bg: hsl(0, 0%, 100%);
-    --inspector-border: hsl(0, 0%, 0%);
-    --inspector-text: hsl(0, 0%, 0%);
-    
-    --font-primary: 'Open Sans', sans-serif;
-    --font-secondary: monospace;
-    
-    --scrollbar-color: 255,255,255;
-    --scrollbar-accent: 0,0,0;
-    
-    --header-color: hsl(0, 0%, 96%);
-    --header-links-color: hsl(0, 0%, 0%);
-    --header-menu-icon-color: hsl(0, 0%, 0%);
-    --header-pill-bg: hsl(0, 0%, 100%);
-    --header-pill-border: hsl(0, 0%, 0%);
-    --header-pill-bg-hover: hsl(0, 0%, 88%);
-    --header-pill-border-hover: hsl(0, 0%, 0%);
-    
-    --logo-filter: invert(1.0);
-    --svg-filter: none;
-
-    --eq-overlay-color: #b45309;
-    --eq-overlay-fill: rgba(180, 83, 9, 0.10);
-    --eq-overlay-ref: rgba(180, 83, 9, 0.42);
-    --fft-fill: rgba(3, 105, 161, 0.16);
-    --fft-stroke: rgba(3, 105, 161, 0.5);
-    --fft-pre-fill: rgba(63, 63, 70, 0.16);
-    --fft-pre-stroke: rgba(63, 63, 70, 0.55);
-    --fft-peak-stroke: rgba(180, 83, 9, 0.85);
+body.theme-dark button#theme:hover {
+    border-color: #f59e0b;
+    color: #f59e0b;
 }
 
 /***** Squiglink site address *****/
@@ -199,6 +160,11 @@ text.wm-squiglink-address {
     font-size: 14px;
     
     filter: var(--svg-filter);
+}
+
+/* Match target / 10 dB tilt curve color to the target legend label across all themes */
+g.curves-g path.target {
+    stroke: var(--graph-target-text) !important;
 }
 
 g.curves-g path.target + path.target {

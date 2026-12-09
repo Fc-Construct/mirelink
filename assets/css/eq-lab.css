@@ -24,20 +24,11 @@
   overflow: visible;
 }
 
-body.theme-default #mire-eq-lab {
+body[data-theme-mode="light"] #mire-eq-lab {
   --eql-row-head-bg: rgba(2, 132, 199, 0.1);
   --eql-row-cmp-bg: rgba(217, 119, 6, 0.1);
   --eql-diff-bg: rgba(0, 0, 0, 0.03);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.18), 0 2px 10px rgba(0, 0, 0, 0.1);
-}
-
-body.theme-contrast #mire-eq-lab {
-  --eql-surface-chrome: #efefef;
-  --eql-hover-bg: #e2e2e5;
-  --eql-row-head-bg: rgba(2, 132, 199, 0.14);
-  --eql-row-cmp-bg: rgba(217, 119, 6, 0.14);
-  --eql-diff-bg: rgba(0, 0, 0, 0.04);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.24), 0 2px 10px rgba(0, 0, 0, 0.16);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.16), 0 2px 10px rgba(0, 0, 0, 0.09);
 }
 
 #mire-eq-lab.hidden {
@@ -1607,24 +1598,11 @@ body.theme-contrast #mire-eq-lab {
 
 /* ==================== Theme Contrast, Scrubber Loop Zone & Responsive Scaling ==================== */
 
-/* High-contrast Primary CTA across Dark, Light, and High-Contrast themes */
+/* High-contrast Primary CTA inheriting active theme accent across all 7 themes */
 #mire-eq-lab {
-  --eql-primary-bg: #ffffff;
-  --eql-primary-fg: #0b0b0c;
-  --eql-primary-hover-bg: #e6e6e8;
-}
-
-body.theme-default #mire-eq-lab {
-  --eql-primary-bg: #18181b;
-  --eql-primary-fg: #ffffff;
-  --eql-primary-hover-bg: #2f2f35;
-}
-
-body.theme-contrast #mire-eq-lab {
-  --eql-primary-bg: #000000;
-  --eql-primary-fg: #ffffff;
-  --eql-primary-hover-bg: #222222;
-  --eql-border-subtle: #000000;
+  --eql-primary-bg: var(--accent-color, #ffffff);
+  --eql-primary-fg: var(--font-color-secondary, #0b0b0c);
+  --eql-primary-hover-bg: var(--accent-color, #e6e6e8);
 }
 
 #mire-eq-lab .eql-primary-btn {
@@ -1636,7 +1614,7 @@ body.theme-contrast #mire-eq-lab {
 #mire-eq-lab .eql-primary-btn:hover:not(:disabled) {
   background-color: var(--eql-primary-hover-bg);
   border-color: var(--eql-primary-hover-bg);
-  filter: none;
+  filter: brightness(1.08);
 }
 
 #mire-eq-lab .eql-diff-blind-btn:hover {
@@ -1950,48 +1928,4 @@ body.theme-contrast #mire-eq-lab {
   border-color: #38bdf8;
   background-color: #38bdf8;
   color: #0b1120;
-}
-
-/* Full High-Contrast theme parity (overrides global theme-contrast black button defaults) */
-body.theme-contrast #mire-eq-lab .eql-seg-btn,
-body.theme-contrast #mire-eq-lab .eql-tool-btn,
-body.theme-contrast #mire-eq-lab .eql-audition-btn,
-body.theme-contrast #mire-eq-lab .eql-vote-btn,
-body.theme-contrast #mire-eq-lab .eql-loop-toggle-btn {
-  background-color: #ffffff;
-  color: #000000;
-  border-color: #000000;
-}
-
-body.theme-contrast #mire-eq-lab .eql-seg-btn span,
-body.theme-contrast #mire-eq-lab .eql-rule-note,
-body.theme-contrast #mire-eq-lab .eql-profile-card-meta,
-body.theme-contrast #mire-eq-lab .eql-time-readout,
-body.theme-contrast #mire-eq-lab .eql-blind-label {
-  color: #222222;
-}
-
-body.theme-contrast #mire-eq-lab .eql-seg-btn.is-active,
-body.theme-contrast #mire-eq-lab .eql-audition-btn.is-playing {
-  background-color: #dbeafe;
-  border-color: #000000;
-  color: #000000;
-}
-
-body.theme-contrast #mire-eq-lab .eql-pill-opt {
-  color: #222222;
-}
-
-body.theme-contrast #mire-eq-lab .eql-pill-opt.is-active {
-  background-color: #000000;
-  color: #ffffff;
-}
-
-body.theme-contrast #mire-eq-lab .eql-tab-btn {
-  color: #222222;
-}
-
-body.theme-contrast #mire-eq-lab .eql-tab-btn.is-active {
-  background-color: #000000;
-  color: #ffffff;
 }

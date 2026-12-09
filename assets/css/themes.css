@@ -1,0 +1,476 @@
+/* ==========================================================================
+   Custom Color Palettes — Dracula, Monokai, Tokyo Night, TR-808, Rosé Pine
+   Each palette is self-contained and easy to bypass/remove via ACTIVE_THEMES
+   in assets/js/tool_components/theme.js.
+   All palettes keep --card-unselected-bg flush with --background-color so
+   the brand/model list stays clean with zero pill clutter.
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. Dracula (Default — Classic Pop-Dark Palette)
+      Deep slate-plum + vivid violet primary + hot pink secondary
+   -------------------------------------------------------------------------- */
+body.theme-dracula {
+    color-scheme: dark;
+    --accent-color: #bd93f9;
+    --accent-color-contrast: #b0b6d6;
+
+    --background-color: #1e1f29;
+    --background-color-contrast: #343746;
+    --background-color-contrast-more: #4d5168;
+    --background-color-graph: #282a36;
+
+    --background-color-inputs: #252733;
+    --background-color-selected: #383b4d;
+    --font-color-selected: #ff79c6;
+
+    --card-unselected-bg: #1e1f29;
+    --card-unselected-text: #f8f8f2;
+    --card-highlight-bg: #bd93f9;
+    --card-highlight-text: #191a21;
+    --tree-bg-unselected: #282a36;
+    --tree-bg-selected: #f8f8f2;
+    --tree-active-pill-bg: #bd93f9;
+    --tree-active-text: #191a21;
+    --tree-inactive-text: #282a36;
+
+    --font-color-primary: #f8f8f2;
+    --font-color-secondary: #191a21;
+    --font-color-inputs: #bd93f9;
+
+    --graph-axis-text: #e2e2dc;
+    --graph-target-text: #ff79c6;
+    --graph-grid-line: #3c3f52;
+    --inspector-bg: #21222c;
+    --inspector-border: #bd93f9;
+    --inspector-text: #f8f8f2;
+
+    --font-primary: 'Open Sans', sans-serif;
+    --font-secondary: monospace;
+
+    --scrollbar-color: 30,31,41;
+    --scrollbar-accent: 189,147,249;
+
+    --header-color: #171820;
+    --header-links-color: #f8f8f2;
+    --header-menu-icon-color: #bd93f9;
+    --header-pill-bg: rgba(189, 147, 249, 0.12);
+    --header-pill-border: rgba(189, 147, 249, 0.42);
+    --header-pill-bg-hover: #ff79c6;
+    --header-pill-border-hover: #ff92d0;
+
+    --logo-filter: invert(1.0);
+    --svg-filter: invert(1);
+
+    --eq-overlay-color: #ffb86c;
+    --eq-overlay-fill: rgba(255, 184, 108, 0.12);
+    --eq-overlay-ref: rgba(255, 184, 108, 0.38);
+    --fft-fill: rgba(80, 250, 123, 0.18);
+    --fft-stroke: rgba(80, 250, 123, 0.56);
+    --fft-pre-fill: rgba(189, 147, 249, 0.15);
+    --fft-pre-stroke: rgba(189, 147, 249, 0.48);
+    --fft-peak-stroke: rgba(255, 121, 198, 0.84);
+}
+
+body.theme-dracula .header {
+    border-bottom: 2px solid transparent;
+    background-image: linear-gradient(90deg, #bd93f9 0%, #ff79c6 100%);
+    background-size: 100% 2px;
+    background-repeat: no-repeat;
+    background-position: bottom left;
+}
+
+body.theme-dracula .header a:hover,
+body.theme-dracula .header button:hover {
+    color: #191a21;
+}
+
+body.theme-dracula .search:focus,
+body.theme-dracula input:focus-visible {
+    border-color: #ff79c6;
+    outline: none;
+}
+
+body.theme-dracula button#theme {
+    border-color: #bd93f9;
+    color: #ff79c6;
+}
+
+body.theme-dracula button#theme:hover {
+    background-color: #ff79c6;
+    color: #191a21;
+}
+
+
+/* --------------------------------------------------------------------------
+   2. Monokai (Wimer Hazenberg, 2006)
+      Matte olive-charcoal + acid lime primary + hot pink secondary
+   -------------------------------------------------------------------------- */
+body.theme-monokai {
+    color-scheme: dark;
+    --accent-color: #a6e22e;
+    --accent-color-contrast: #a8a69a;
+
+    --background-color: #1e1f1a;
+    --background-color-contrast: #33342c;
+    --background-color-contrast-more: #545649;
+    --background-color-graph: #272822;
+
+    --background-color-inputs: #2d2e27;
+    --background-color-selected: #3e3d32;
+    --font-color-selected: #a6e22e;
+
+    --card-unselected-bg: #1e1f1a;
+    --card-unselected-text: #f8f8f2;
+    --card-highlight-bg: #a6e22e;
+    --card-highlight-text: #1b1c17;
+    --tree-bg-unselected: #2d2e27;
+    --tree-bg-selected: #f8f8f2;
+    --tree-active-pill-bg: #a6e22e;
+    --tree-active-text: #1b1c17;
+    --tree-inactive-text: #272822;
+
+    --font-color-primary: #f8f8f2;
+    --font-color-secondary: #1b1c17;
+    --font-color-inputs: #cfcfc2;
+
+    --graph-axis-text: #cfcfc2;
+    --graph-target-text: #f92672;
+    --graph-grid-line: #3e3d32;
+    --inspector-bg: #22231d;
+    --inspector-border: #a6e22e;
+    --inspector-text: #f8f8f2;
+
+    --font-primary: 'Open Sans', sans-serif;
+    --font-secondary: monospace;
+
+    --scrollbar-color: 30,31,26;
+    --scrollbar-accent: 166,226,46;
+
+    --header-color: #171814;
+    --header-links-color: #f8f8f2;
+    --header-menu-icon-color: #a6e22e;
+    --header-pill-bg: rgba(249, 38, 114, 0.14);
+    --header-pill-border: rgba(249, 38, 114, 0.48);
+    --header-pill-bg-hover: #f92672;
+    --header-pill-border-hover: #ff5c93;
+
+    --logo-filter: invert(1.0);
+    --svg-filter: invert(1);
+
+    --eq-overlay-color: #e6db74;
+    --eq-overlay-fill: rgba(230, 219, 116, 0.12);
+    --eq-overlay-ref: rgba(230, 219, 116, 0.40);
+    --fft-fill: rgba(102, 217, 239, 0.18);
+    --fft-stroke: rgba(102, 217, 239, 0.56);
+    --fft-pre-fill: rgba(249, 38, 114, 0.14);
+    --fft-pre-stroke: rgba(249, 38, 114, 0.48);
+    --fft-peak-stroke: rgba(166, 226, 46, 0.86);
+}
+
+body.theme-monokai .header {
+    border-bottom: 2px solid transparent;
+    background-image: linear-gradient(90deg, #a6e22e 0%, #66d9ef 50%, #f92672 100%);
+    background-size: 100% 2px;
+    background-repeat: no-repeat;
+    background-position: bottom left;
+}
+
+body.theme-monokai .header a:hover,
+body.theme-monokai .header button:hover {
+    color: #ffffff;
+}
+
+body.theme-monokai .search:focus,
+body.theme-monokai input:focus-visible {
+    border-color: #a6e22e;
+    outline: none;
+}
+
+body.theme-monokai button#theme {
+    border-color: #a6e22e;
+    color: #f92672;
+}
+
+
+/* --------------------------------------------------------------------------
+   3. Tokyo Night (Iconic Neon-Dark Palette)
+      Midnight ink + electric periwinkle blue primary + soft neon violet
+   -------------------------------------------------------------------------- */
+body.theme-tokyo {
+    color-scheme: dark;
+    --accent-color: #7aa2f7;
+    --accent-color-contrast: #9aa5ce;
+
+    --background-color: #13141f;
+    --background-color-contrast: #24283b;
+    --background-color-contrast-more: #3b4261;
+    --background-color-graph: #1a1b26;
+
+    --background-color-inputs: #1f2335;
+    --background-color-selected: #292e42;
+    --font-color-selected: #7aa2f7;
+
+    --card-unselected-bg: #13141f;
+    --card-unselected-text: #c0caf5;
+    --card-highlight-bg: #7aa2f7;
+    --card-highlight-text: #13141f;
+    --tree-bg-unselected: #1f2335;
+    --tree-bg-selected: #c0caf5;
+    --tree-active-pill-bg: #7aa2f7;
+    --tree-active-text: #13141f;
+    --tree-inactive-text: #24283b;
+
+    --font-color-primary: #c0caf5;
+    --font-color-secondary: #13141f;
+    --font-color-inputs: #a9b1d6;
+
+    --graph-axis-text: #a9b1d6;
+    --graph-target-text: #bb9af7;
+    --graph-grid-line: #292e42;
+    --inspector-bg: #16161e;
+    --inspector-border: #7aa2f7;
+    --inspector-text: #c0caf5;
+
+    --font-primary: 'Open Sans', sans-serif;
+    --font-secondary: monospace;
+
+    --scrollbar-color: 19,20,31;
+    --scrollbar-accent: 122,162,247;
+
+    --header-color: #0f101a;
+    --header-links-color: #c0caf5;
+    --header-menu-icon-color: #7aa2f7;
+    --header-pill-bg: rgba(122, 162, 247, 0.10);
+    --header-pill-border: rgba(122, 162, 247, 0.36);
+    --header-pill-bg-hover: #7aa2f7;
+    --header-pill-border-hover: #9ece6a;
+
+    --logo-filter: invert(1.0);
+    --svg-filter: invert(1);
+
+    --eq-overlay-color: #e0af68;
+    --eq-overlay-fill: rgba(224, 175, 104, 0.12);
+    --eq-overlay-ref: rgba(224, 175, 104, 0.38);
+    --fft-fill: rgba(125, 207, 255, 0.18);
+    --fft-stroke: rgba(125, 207, 255, 0.56);
+    --fft-pre-fill: rgba(187, 154, 247, 0.14);
+    --fft-pre-stroke: rgba(187, 154, 247, 0.48);
+    --fft-peak-stroke: rgba(247, 118, 142, 0.82);
+}
+
+body.theme-tokyo .header {
+    border-bottom: 2px solid transparent;
+    background-image: linear-gradient(90deg, #7aa2f7 0%, #bb9af7 65%, #f7768e 100%);
+    background-size: 100% 2px;
+    background-repeat: no-repeat;
+    background-position: bottom left;
+}
+
+body.theme-tokyo .header a:hover,
+body.theme-tokyo .header button:hover {
+    color: #13141f;
+}
+
+body.theme-tokyo .search:focus,
+body.theme-tokyo input:focus-visible {
+    border-color: #7aa2f7;
+    outline: none;
+}
+
+body.theme-tokyo button#theme {
+    border-color: #7aa2f7;
+    color: #bb9af7;
+}
+
+body.theme-tokyo button#theme:hover {
+    background-color: #7aa2f7;
+    color: #13141f;
+}
+
+
+/* --------------------------------------------------------------------------
+   4. Roland TR-808 (Audio Hardware Icon)
+      Matte charcoal + 808 vermilion red-orange primary + warm gold secondary
+   -------------------------------------------------------------------------- */
+body.theme-808 {
+    color-scheme: dark;
+    --accent-color: #ff4f1f;
+    --accent-color-contrast: #b8aea2;
+
+    --background-color: #121110;
+    --background-color-contrast: #24211f;
+    --background-color-contrast-more: #403a35;
+    --background-color-graph: #181615;
+
+    --background-color-inputs: #1c1a18;
+    --background-color-selected: #2a2420;
+    --font-color-selected: #ffd000;
+
+    --card-unselected-bg: #121110;
+    --card-unselected-text: #ece6dc;
+    --card-highlight-bg: #ff4f1f;
+    --card-highlight-text: #121110;
+    --tree-bg-unselected: #1c1a18;
+    --tree-bg-selected: #f4efe6;
+    --tree-active-pill-bg: #ff4f1f;
+    --tree-active-text: #121110;
+    --tree-inactive-text: #2a2420;
+
+    --font-color-primary: #f4efe6;
+    --font-color-secondary: #121110;
+    --font-color-inputs: #c9bfb2;
+
+    --graph-axis-text: #e5ddd0;
+    --graph-target-text: #ffb020;
+    --graph-grid-line: #2e2925;
+    --inspector-bg: #1a1816;
+    --inspector-border: #ff4f1f;
+    --inspector-text: #f4efe6;
+
+    --font-primary: 'Open Sans', sans-serif;
+    --font-secondary: monospace;
+
+    --scrollbar-color: 18,17,16;
+    --scrollbar-accent: 255,79,31;
+
+    --header-color: #0a0909;
+    --header-links-color: #f4efe6;
+    --header-menu-icon-color: #ff4f1f;
+    --header-pill-bg: rgba(255, 79, 31, 0.10);
+    --header-pill-border: rgba(255, 79, 31, 0.42);
+    --header-pill-bg-hover: #ff4f1f;
+    --header-pill-border-hover: #ff7a52;
+
+    --logo-filter: invert(1.0);
+    --svg-filter: invert(1);
+
+    --eq-overlay-color: #ffd000;
+    --eq-overlay-fill: rgba(255, 208, 0, 0.12);
+    --eq-overlay-ref: rgba(255, 208, 0, 0.40);
+    --fft-fill: rgba(255, 79, 31, 0.20);
+    --fft-stroke: rgba(255, 79, 31, 0.62);
+    --fft-pre-fill: rgba(255, 176, 32, 0.14);
+    --fft-pre-stroke: rgba(255, 176, 32, 0.48);
+    --fft-peak-stroke: rgba(255, 208, 0, 0.88);
+}
+
+body.theme-808 .header {
+    border-bottom: 2px solid transparent;
+    background-image: linear-gradient(90deg, #ff4f1f 0%, #ff4f1f 33%, #ff9119 33%, #ff9119 66%, #ffd000 66%, #ffd000 100%);
+    background-size: 100% 2px;
+    background-repeat: no-repeat;
+    background-position: bottom left;
+}
+
+body.theme-808 .header a:hover,
+body.theme-808 .header button:hover {
+    color: #121110;
+}
+
+body.theme-808 .search:focus,
+body.theme-808 input:focus-visible {
+    border-color: #ff4f1f;
+    outline: none;
+}
+
+body.theme-808 button#theme {
+    border-color: #ff4f1f;
+    color: #ffb020;
+}
+
+body.theme-808 button#theme:hover {
+    background-color: #ff4f1f;
+    color: #121110;
+}
+
+
+/* --------------------------------------------------------------------------
+   5. Rosé Pine (2020)
+      Editorial deep plum-navy + dusty rose primary + warm gold secondary
+   -------------------------------------------------------------------------- */
+body.theme-rosepine {
+    color-scheme: dark;
+    --accent-color: #ebbcba;
+    --accent-color-contrast: #908caa;
+
+    --background-color: #14121d;
+    --background-color-contrast: #26233a;
+    --background-color-contrast-more: #44415a;
+    --background-color-graph: #191724;
+
+    --background-color-inputs: #1f1d2e;
+    --background-color-selected: #2a273f;
+    --font-color-selected: #ebbcba;
+
+    --card-unselected-bg: #14121d;
+    --card-unselected-text: #e0def4;
+    --card-highlight-bg: #ebbcba;
+    --card-highlight-text: #14121d;
+    --tree-bg-unselected: #1f1d2e;
+    --tree-bg-selected: #e0def4;
+    --tree-active-pill-bg: #ebbcba;
+    --tree-active-text: #14121d;
+    --tree-inactive-text: #26233a;
+
+    --font-color-primary: #e0def4;
+    --font-color-secondary: #14121d;
+    --font-color-inputs: #c4a7e7;
+
+    --graph-axis-text: #c9c6df;
+    --graph-target-text: #f6c177;
+    --graph-grid-line: #2a273f;
+    --inspector-bg: #1f1d2e;
+    --inspector-border: #ebbcba;
+    --inspector-text: #e0def4;
+
+    --font-primary: 'Open Sans', sans-serif;
+    --font-secondary: monospace;
+
+    --scrollbar-color: 20,18,29;
+    --scrollbar-accent: 235,188,186;
+
+    --header-color: #100e17;
+    --header-links-color: #e0def4;
+    --header-menu-icon-color: #ebbcba;
+    --header-pill-bg: rgba(235, 188, 186, 0.11);
+    --header-pill-border: rgba(235, 188, 186, 0.38);
+    --header-pill-bg-hover: #ebbcba;
+    --header-pill-border-hover: #f6c177;
+
+    --logo-filter: invert(1.0);
+    --svg-filter: invert(1);
+
+    --eq-overlay-color: #f6c177;
+    --eq-overlay-fill: rgba(246, 193, 119, 0.13);
+    --eq-overlay-ref: rgba(246, 193, 119, 0.40);
+    --fft-fill: rgba(156, 207, 216, 0.18);
+    --fft-stroke: rgba(156, 207, 216, 0.56);
+    --fft-pre-fill: rgba(196, 167, 231, 0.15);
+    --fft-pre-stroke: rgba(196, 167, 231, 0.48);
+    --fft-peak-stroke: rgba(235, 111, 146, 0.85);
+}
+
+body.theme-rosepine .header {
+    border-bottom: 2px solid transparent;
+    background-image: linear-gradient(90deg, #eb6f92 0%, #ebbcba 50%, #f6c177 100%);
+    background-size: 100% 2px;
+    background-repeat: no-repeat;
+    background-position: bottom left;
+}
+
+body.theme-rosepine .header a:hover,
+body.theme-rosepine .header button:hover {
+    color: #14121d;
+}
+
+body.theme-rosepine .search:focus,
+body.theme-rosepine input:focus-visible {
+    border-color: #ebbcba;
+    outline: none;
+}
+
+body.theme-rosepine button#theme {
+    border-color: #ebbcba;
+    color: #f6c177;
+}

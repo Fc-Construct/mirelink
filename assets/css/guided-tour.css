@@ -1,20 +1,20 @@
 /* ==========================================================================
    MIRElink Standalone Quick Guide, Shortcuts & Info Popover Layer
    Isolated stylesheet (all classes prefixed .gt-tour-*)
-   Inherits Light / Dark / Contrast CSS custom properties from style-alt-theme.css
+   Inherits theme CSS custom properties across all Light & Dark themes
    ========================================================================== */
 
 :root {
-  --gt-surface: var(--background-color-inputs, #ffffff);
-  --gt-surface-subtle: var(--background-color, #f4f4f5);
-  --gt-border: var(--inspector-border, #d4d4d8);
-  --gt-divider: rgba(0, 0, 0, 0.08);
-  --gt-text: var(--font-color-primary, #18181b);
-  --gt-text-muted: var(--graph-target-text, #5e5e66);
+  --gt-surface: var(--background-color-inputs, #faf9f6);
+  --gt-surface-subtle: var(--background-color, #f3f2ee);
+  --gt-border: var(--inspector-border, #a6a49d);
+  --gt-divider: rgba(0, 0, 0, 0.09);
+  --gt-text: var(--font-color-primary, #1c1c1e);
+  --gt-text-muted: var(--graph-target-text, #52525b);
   --gt-accent: var(--accent-color, #27272a);
-  --gt-accent-fg: var(--font-color-secondary, #ffffff);
-  --gt-kbd-bg: var(--background-color-contrast, #e4e4e7);
-  --gt-kbd-border: var(--background-color-contrast-more, #a1a1aa);
+  --gt-accent-fg: var(--font-color-secondary, #faf9f6);
+  --gt-kbd-bg: var(--background-color-contrast, #dad8d2);
+  --gt-kbd-border: var(--background-color-contrast-more, #a6a49d);
   --gt-highlight-border: rgba(82, 82, 91, 0.55);
   --gt-highlight-fill: rgba(24, 24, 27, 0.03);
   --gt-highlight-halo: rgba(82, 82, 91, 0.12);
@@ -23,40 +23,22 @@
   --gt-radius: 8px;
 }
 
-body.theme-dark {
-  --gt-surface: #18181b;
-  --gt-surface-subtle: #232328;
-  --gt-border: #34343c;
-  --gt-divider: rgba(255, 255, 255, 0.09);
-  --gt-text: #f0f0f3;
-  --gt-text-muted: #9e9eaa;
-  --gt-accent: #f4f4f5;
-  --gt-accent-fg: #0e0e10;
-  --gt-kbd-bg: #27272d;
-  --gt-kbd-border: #45454f;
-  --gt-highlight-border: rgba(212, 212, 216, 0.52);
-  --gt-highlight-fill: rgba(255, 255, 255, 0.03);
-  --gt-highlight-halo: rgba(212, 212, 216, 0.12);
-  --gt-modal-scrim: rgba(0, 0, 0, 0.48);
-  --gt-shadow: 0 12px 32px rgba(0, 0, 0, 0.48);
-}
-
-body.theme-contrast {
-  --gt-surface: #ededf0;
-  --gt-surface-subtle: #e0e0e5;
-  --gt-border: #52525b;
-  --gt-divider: rgba(0, 0, 0, 0.12);
-  --gt-text: #111113;
-  --gt-text-muted: #3f3f46;
-  --gt-accent: #18181b;
-  --gt-accent-fg: #ffffff;
-  --gt-kbd-bg: #dcdce2;
-  --gt-kbd-border: #71717a;
-  --gt-highlight-border: rgba(39, 39, 42, 0.62);
-  --gt-highlight-fill: rgba(24, 24, 27, 0.04);
-  --gt-highlight-halo: rgba(39, 39, 42, 0.13);
-  --gt-modal-scrim: rgba(0, 0, 0, 0.28);
-  --gt-shadow: 0 10px 26px rgba(0, 0, 0, 0.18);
+body[data-theme-mode="dark"] {
+  --gt-surface: var(--inspector-bg, var(--background-color-inputs, #18181b));
+  --gt-surface-subtle: var(--background-color, #121215);
+  --gt-border: var(--background-color-contrast-more, #383842);
+  --gt-divider: rgba(255, 255, 255, 0.10);
+  --gt-text: var(--font-color-primary, #f0f0f3);
+  --gt-text-muted: var(--accent-color-contrast, #a1a1aa);
+  --gt-accent: var(--accent-color, #f4f4f5);
+  --gt-accent-fg: var(--font-color-secondary, #0e0e10);
+  --gt-kbd-bg: var(--background-color-contrast, #27272d);
+  --gt-kbd-border: var(--background-color-contrast-more, #45454f);
+  --gt-highlight-border: var(--accent-color, rgba(212, 212, 216, 0.52));
+  --gt-highlight-fill: rgba(255, 255, 255, 0.04);
+  --gt-highlight-halo: rgba(255, 255, 255, 0.12);
+  --gt-modal-scrim: rgba(0, 0, 0, 0.52);
+  --gt-shadow: 0 12px 32px rgba(0, 0, 0, 0.52);
 }
 
 /* Right-aligned standalone Guide button slot in top toolbar */

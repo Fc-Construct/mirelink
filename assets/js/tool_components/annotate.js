@@ -152,8 +152,7 @@
     }
 
     function isDarkTheme() {
-        return document.body.classList.contains("theme-dark") ||
-            document.body.classList.contains("theme-contrast");
+        return document.body.getAttribute("data-theme-mode") === "dark";
     }
 
     function resolveColor(c) {

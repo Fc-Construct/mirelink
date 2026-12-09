@@ -1,7 +1,7 @@
 /* ============================================================================
    MIRElink Standalone Graph Annotate Component Styles
    Floating draggable pill bar & inline SVG text editor.
-   Matches Light (:root), Dark (body.theme-dark), and Contrast (body.theme-contrast).
+   Inherits Light (:root) and all Dark themes (body[data-theme-mode="dark"]).
    ============================================================================ */
 
 /* Floating Draggable Pill Bar */
@@ -25,16 +25,10 @@
     box-sizing: border-box;
 }
 
-body.theme-dark .annotate-bar {
-    background-color: #16181d;
-    border-color: rgba(255, 255, 255, 0.14);
+body[data-theme-mode="dark"] .annotate-bar {
+    background-color: var(--inspector-bg, var(--background-color));
+    border-color: var(--background-color-contrast-more);
     box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55), 0 1px 2px rgba(0, 0, 0, 0.35);
-}
-
-body.theme-contrast .annotate-bar {
-    background-color: #0b0b0c;
-    border-color: rgba(255, 255, 255, 0.28);
-    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7);
 }
 
 .annotate-bar.is-open {
@@ -99,7 +93,7 @@ body.theme-contrast .annotate-bar {
     flex: 0 0 auto;
 }
 
-body.theme-dark .annotate-sep {
+body[data-theme-mode="dark"] .annotate-sep {
     background-color: rgba(255, 255, 255, 0.14);
 }
 
@@ -136,7 +130,7 @@ body.theme-dark .annotate-sep {
     background-color: var(--background-color-contrast);
 }
 
-body.theme-dark .annotate-btn:hover:not(:disabled) {
+body[data-theme-mode="dark"] .annotate-btn:hover:not(:disabled) {
     background-color: rgba(255, 255, 255, 0.08);
 }
 
@@ -153,7 +147,7 @@ body.theme-dark .annotate-btn:hover:not(:disabled) {
     border-color: var(--background-color-contrast-more);
 }
 
-body.theme-dark .annotate-btn.is-muted-active {
+body[data-theme-mode="dark"] .annotate-btn.is-muted-active {
     background-color: rgba(255, 255, 255, 0.12);
     border-color: rgba(255, 255, 255, 0.22);
 }
@@ -202,8 +196,7 @@ body.theme-dark .annotate-btn.is-muted-active {
     box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.18);
 }
 
-body.theme-dark .annotate-swatch-dot,
-body.theme-contrast .annotate-swatch-dot {
+body[data-theme-mode="dark"] .annotate-swatch-dot {
     box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.22);
 }
 
@@ -246,7 +239,7 @@ body.theme-contrast .annotate-swatch-dot {
     color: var(--font-color-primary);
 }
 
-body.theme-dark .annotate-context-bar {
+body[data-theme-mode="dark"] .annotate-context-bar {
     border-top-color: rgba(255, 255, 255, 0.1);
 }
 
@@ -281,7 +274,7 @@ body.theme-dark .annotate-context-bar {
     background-color: var(--background-color-contrast);
 }
 
-body.theme-dark .annotate-note-toggle:hover {
+body[data-theme-mode="dark"] .annotate-note-toggle:hover {
     background-color: rgba(255, 255, 255, 0.08);
 }
 
@@ -336,9 +329,8 @@ body.theme-dark .annotate-note-toggle:hover {
     flex: 0 0 auto;
 }
 
-body.theme-dark .annotate-link-btn,
-body.theme-contrast .annotate-link-btn {
-    color: #fbbf24;
+body[data-theme-mode="dark"] .annotate-link-btn {
+    color: var(--eq-overlay-color, #fbbf24);
 }
 
 .annotate-link-btn:hover {
@@ -369,9 +361,8 @@ body.theme-contrast .annotate-link-btn {
     box-sizing: border-box;
 }
 
-body.theme-dark .annotate-text-editor,
-body.theme-contrast .annotate-text-editor {
-    background-color: rgba(17, 19, 24, 0.92);
+body[data-theme-mode="dark"] .annotate-text-editor {
+    background-color: var(--inspector-bg, rgba(17, 19, 24, 0.94));
 }
 
 /* Graph SVG cursor & pointer-events discipline

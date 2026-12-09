@@ -362,8 +362,7 @@ g.eq-overlay-layer path.eq-compare-line {
   pointer-events: none;
 }
 
-body.theme-default g.eq-overlay-layer path.eq-compare-line,
-body.theme-contrast g.eq-overlay-layer path.eq-compare-line {
+body[data-theme-mode="light"] g.eq-overlay-layer path.eq-compare-line {
   stroke: #d97706;
 }
 
