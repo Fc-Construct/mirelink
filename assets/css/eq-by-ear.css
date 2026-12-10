@@ -1,0 +1,956 @@
+/* Peak Finder — Desktop Floating Window & Mobile "Exhibition Mini" Drawer */
+
+.ebe-window.hidden,
+.ebe-mini-sheet.hidden,
+.ebe-window .hidden,
+.ebe-mini-sheet .hidden {
+  display: none !important;
+}
+
+/* --- Desktop Floating Window --- */
+.ebe-window {
+  position: fixed;
+  z-index: 1225;
+  display: flex;
+  flex-direction: column;
+  background: var(--background-color);
+  color: var(--font-color-primary);
+  border: 1px solid var(--background-color-contrast-more);
+  border-radius: 10px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+  font-family: inherit;
+  font-size: 12.5px;
+  overflow: visible;
+  user-select: none;
+}
+
+.ebe-window.is-dragging {
+  opacity: 0.94;
+  cursor: grabbing;
+}
+
+.ebe-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+  background: var(--background-color-contrast);
+  border-bottom: 1px solid var(--background-color-contrast-more);
+  border-radius: 9px 9px 0 0;
+  cursor: grab;
+}
+
+.ebe-title-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.ebe-logo {
+  color: var(--font-color-primary);
+  flex: 0 0 auto;
+}
+
+.ebe-title {
+  font-weight: 700;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.ebe-tabs {
+  display: inline-flex;
+  background: var(--background-color);
+  border: 1px solid var(--background-color-contrast-more);
+  border-radius: 6px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.ebe-tab {
+  background: transparent;
+  border: none;
+  color: var(--font-color-inputs);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 8px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.ebe-tab.selected {
+  background: var(--background-color-selected);
+  color: var(--font-color-selected);
+  box-shadow: inset 0 0 0 1px var(--accent-color);
+}
+
+.ebe-header-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.ebe-icon-btn {
+  width: 24px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  color: var(--font-color-inputs);
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.ebe-icon-btn:hover,
+.ebe-icon-btn.is-active {
+  background: var(--background-color-contrast-more);
+  color: var(--font-color-primary);
+}
+
+/* Floating (i) Info Popover — never pushes controls down */
+.ebe-help-popover {
+  position: absolute;
+  top: 42px;
+  right: 10px;
+  width: 310px;
+  max-width: calc(100% - 20px);
+  z-index: 30;
+  padding: 10px 12px;
+  background: var(--background-color);
+  border: 1px solid var(--background-color-contrast-more);
+  border-radius: 8px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.55);
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: var(--font-color-inputs);
+}
+
+.ebe-help-popover p {
+  margin: 0 0 7px 0;
+}
+
+.ebe-help-popover p:last-child {
+  margin-bottom: 0;
+}
+
+.ebe-help-popover strong {
+  color: var(--font-color-primary);
+}
+
+.ebe-help-popover a {
+  color: var(--font-color-primary);
+  text-decoration: underline;
+}
+
+.ebe-help-popover .ebe-credit {
+  padding-top: 6px;
+  border-top: 1px solid var(--background-color-contrast-more);
+  font-size: 11px;
+}
+
+.ebe-window kbd {
+  display: inline-block;
+  padding: 0 4px;
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 1.5;
+  border-radius: 3px;
+  border: 1px solid var(--background-color-contrast-more);
+  background: var(--background-color);
+  color: var(--font-color-primary);
+}
+
+.ebe-body {
+  padding: 11px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  overflow-y: auto;
+  border-radius: 0 0 9px 9px;
+}
+
+/* Transport & Segmented Controls */
+.ebe-transport-row {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ebe-play-btn {
+  flex: 1 1 auto;
+  min-width: 132px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--accent-color);
+  background: var(--accent-color);
+  color: var(--font-color-secondary);
+  font-weight: 700;
+  font-size: 12.5px;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: filter 0.12s ease, background-color 0.12s ease, border-color 0.12s ease;
+}
+
+.ebe-play-btn:hover {
+  filter: brightness(1.06);
+}
+
+.ebe-play-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  flex: 0 0 auto;
+}
+
+.ebe-play-icon svg {
+  display: block;
+}
+
+.ebe-play-label {
+  line-height: 1.2;
+}
+
+.ebe-play-btn.playing {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #111827;
+}
+
+.ebe-seg-group {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--background-color-contrast-more);
+  border-radius: 7px;
+  background: var(--background-color-contrast);
+}
+
+.ebe-seg-btn {
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--font-color-inputs);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  padding: 5px 10px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.ebe-seg-btn:hover:not(.selected) {
+  color: var(--font-color-primary);
+}
+
+.ebe-seg-btn.selected {
+  background: var(--background-color-selected);
+  color: var(--font-color-selected);
+  box-shadow: inset 0 0 0 1px var(--accent-color);
+}
+
+.ebe-bypass-btn,
+.ebe-mini-bypass {
+  flex: 0 0 auto;
+  padding: 7px 11px;
+  border-radius: 6px;
+  border: 1px solid var(--background-color-contrast-more);
+  background: var(--background-color-contrast);
+  color: var(--font-color-primary);
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.ebe-bypass-btn.selected,
+.ebe-mini-bypass.selected {
+  border-color: #f59e0b;
+  background: rgba(245, 158, 11, 0.14);
+  color: #f59e0b;
+}
+
+/* Range Presets */
+.ebe-range-presets {
+  display: flex;
+  gap: 5px;
+}
+
+.ebe-preset-btn {
+  flex: 1 1 0;
+  padding: 4px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--background-color-contrast-more);
+  background: var(--background-color-contrast);
+  color: var(--font-color-inputs);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ebe-preset-btn.selected {
+  background: var(--background-color-selected);
+  border-color: var(--accent-color);
+  color: var(--font-color-selected);
+}
+
+.ebe-custom-range {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 11.5px;
+}
+
+.ebe-custom-range label {
+  flex: 1 1 0;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ebe-custom-range input,
+.ebe-freq-input {
+  width: 64px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  border: 1px solid var(--background-color-contrast-more);
+  background: var(--background-color);
+  color: var(--font-color-primary);
+  font-size: 11.5px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Frequency Card & Interactive SVG Tape */
+.ebe-freq-card {
+  background: var(--background-color-contrast);
+  border: 1px solid var(--background-color-contrast-more);
+  border-radius: 8px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ebe-freq-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ebe-freq-readout {
+  display: flex;
+  align-items: baseline;
+  gap: 7px;
+}
+
+.ebe-freq-value {
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.ebe-freq-range-sub {
+  font-size: 11px;
+  color: var(--font-color-inputs);
+}
+
+.ebe-step-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+}
+
+.ebe-zoom-btn {
+  width: 22px;
+  height: 22px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--background-color-contrast-more);
+  border-radius: 4px;
+  background: var(--background-color);
+  color: var(--font-color-primary);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0;
+}
+
+.ebe-zoom-btn:hover:not(:disabled) {
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+}
+
+.ebe-zoom-btn:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.ebe-step-readout {
+  min-width: 42px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--font-color-primary);
+}
+
+.ebe-nudge-btn {
+  padding: 3px 7px;
+  border-radius: 5px;
+  border: 1px solid var(--background-color-contrast-more);
+  background: var(--background-color);
+  color: var(--font-color-primary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ebe-tape-wrap {
+  width: 100%;
+  height: 54px;
+  border-radius: 6px;
+  border: 1px solid var(--background-color-contrast-more);
+  background: var(--background-color);
+  overflow: hidden;
+  cursor: ew-resize;
+  touch-action: none;
+}
+
+.ebe-tape-svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+}
+
+/* Slim MIRElink-style Sliders (Speed, Gain, Q) */
+.ebe-slim-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 18px;
+  background: transparent;
+  margin: 0;
+  cursor: pointer;
+}
+
+.ebe-slim-slider:focus {
+  outline: none;
+}
+
+.ebe-slim-slider::-webkit-slider-runnable-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--background-color-contrast-more);
+}
+
+.ebe-slim-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  margin-top: -4.5px;
+  background: var(--accent-color);
+  border: 1.5px solid var(--background-color);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.ebe-slim-slider::-moz-range-track {
+  height: 4px;
+  border-radius: 999px;
+  background: var(--background-color-contrast-more);
+}
+
+.ebe-slim-slider::-moz-range-thumb {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--accent-color);
+  border: 1.5px solid var(--background-color);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
+}
+
+.ebe-autosweep-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+}
+
+.ebe-autosweep-btn,
+.ebe-dir-btn,
+.ebe-mini-auto {
+  padding: 4px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--background-color-contrast-more);
+  background: var(--background-color);
+  color: var(--font-color-primary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.ebe-autosweep-btn.selected,
+.ebe-mini-auto.selected {
+  background: var(--background-color-selected);
+  border-color: var(--accent-color);
+  color: var(--font-color-selected);
+}
+
+.ebe-speed-wrap {
+  flex: 1 1 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--font-color-inputs);
+}
+
+.ebe-speed-slider {
+  flex: 1 1 auto;
+  min-width: 60px;
+}
+
+.ebe-speed-val {
+  min-width: 54px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Wizard Panel */
+.ebe-wizard-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ebe-hint-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ebe-hint {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.4;
+  color: var(--font-color-inputs);
+}
+
+.ebe-reset-marks-btn {
+  flex: 0 0 auto;
+  padding: 4px 9px;
+  border-radius: 5px;
+  border: 1px solid var(--background-color-contrast-more);
+  background: var(--background-color-contrast);
+  color: var(--font-color-inputs);
+  font-weight: 600;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.ebe-reset-marks-btn:hover:not(:disabled) {
+  color: var(--font-color-primary);
+}
+
+.ebe-reset-marks-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+/* Clickable [W] Start / [E] Center / [R] End Mark Buttons */
+.ebe-marks-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.ebe-mark-btn {
+  padding: 7px 9px;
+  border-radius: 6px;
+  border: 1px solid var(--background-color-contrast-more);
+  background: var(--background-color-contrast);
+  color: var(--font-color-primary);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.ebe-mark-btn:hover {
+  border-color: var(--font-color-inputs);
+}
+
+.ebe-mark-btn.active {
+  border-color: var(--accent-color);
+  box-shadow: inset 0 0 0 1px var(--accent-color);
+}
+
+.ebe-mark-btn.filled {
+  border-color: #60a5fa;
+}
+
+.ebe-mark-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
+.ebe-mark-lbl {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--font-color-inputs);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.ebe-mark-val {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Draft Band Card */
+.ebe-draft-card {
+  border: 1px solid var(--accent-color);
+  background: var(--background-color-contrast);
+  border-radius: 8px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.ebe-draft-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ebe-draft-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--font-color-primary);
+}
+
+.ebe-mini-draft-meta {
+  font-size: 11.5px;
+  color: var(--font-color-inputs);
+  font-variant-numeric: tabular-nums;
+}
+
+.ebe-draft-meta {
+  font-size: 11px;
+  color: var(--font-color-inputs);
+  font-variant-numeric: tabular-nums;
+}
+
+.ebe-slider-row {
+  display: grid;
+  grid-template-columns: 58px 1fr 56px;
+  align-items: center;
+  gap: 8px;
+  font-size: 11.5px;
+}
+
+.ebe-slider-row strong {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.ebe-draft-actions {
+  display: flex;
+  gap: 7px;
+}
+
+.ebe-keep-btn {
+  flex: 1 1 auto;
+  padding: 7px 10px;
+  border-radius: 6px;
+  border: 1px solid #16a34a;
+  background: #16a34a;
+  color: #fff;
+  font-weight: 700;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.ebe-discard-btn {
+  padding: 7px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--background-color-contrast-more);
+  background: var(--background-color);
+  color: var(--font-color-inputs);
+  font-weight: 600;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+/* Session Bands & Audition */
+.ebe-session-section {
+  border-top: 1px solid var(--background-color-contrast-more);
+  padding-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.ebe-session-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--font-color-inputs);
+}
+
+.ebe-audition-btns {
+  display: flex;
+  gap: 5px;
+}
+
+.ebe-audition-btn {
+  padding: 3px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--background-color-contrast-more);
+  background: var(--background-color-contrast);
+  color: var(--font-color-primary);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.ebe-band-chips,
+.ebe-mini-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.ebe-empty-chips {
+  font-size: 11px;
+  color: var(--font-color-inputs);
+  opacity: 0.8;
+}
+
+.ebe-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--background-color-contrast-more);
+  background: var(--background-color-contrast);
+  font-size: 11px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ebe-chip-scope {
+  font-size: 9.5px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--background-color);
+  color: var(--font-color-primary);
+}
+
+.ebe-chip-q {
+  color: var(--font-color-inputs);
+}
+
+.ebe-chip-del {
+  border: none;
+  background: transparent;
+  color: var(--font-color-inputs);
+  font-size: 13px;
+  line-height: 1;
+  padding: 0 2px;
+  cursor: pointer;
+}
+
+.ebe-chip-del:hover {
+  color: #f87171;
+}
+
+/* --- Mobile "Exhibition Mini" Bottom Drawer (<= 1000px) --- */
+.ebe-mini-sheet {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1300;
+  background: var(--background-color);
+  color: var(--font-color-primary);
+  border-top: 1px solid var(--background-color-contrast-more);
+  border-radius: 14px 14px 0 0;
+  box-shadow: 0 -10px 28px rgba(0, 0, 0, 0.45);
+  padding: 10px 12px calc(12px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: none;
+}
+
+.ebe-mini-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ebe-mini-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+  font-size: 12.5px;
+  color: var(--font-color-primary);
+}
+
+.ebe-mini-ranges {
+  display: flex;
+  gap: 4px;
+}
+
+.ebe-mini-transport {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.ebe-mini-play {
+  padding: 7px 12px;
+  border-radius: 7px;
+  border: 1px solid var(--accent-color);
+  background: var(--accent-color);
+  color: var(--font-color-secondary);
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.ebe-mini-play.playing {
+  background: #f59e0b;
+  border-color: #f59e0b;
+  color: #111827;
+}
+
+.ebe-mini-freq {
+  flex: 1 1 auto;
+  text-align: center;
+  font-size: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ebe-mini-nudge {
+  display: flex;
+  gap: 4px;
+}
+
+.ebe-mini-nudge .ebe-nudge-btn {
+  width: 32px;
+  height: 30px;
+  font-size: 15px;
+  padding: 0;
+}
+
+.ebe-mini-tape-wrap {
+  height: 48px;
+}
+
+.ebe-mini-mark-row {
+  display: flex;
+  gap: 6px;
+}
+
+.ebe-primary-mark-btn {
+  flex: 1 1 auto;
+  padding: 9px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--accent-color);
+  background: var(--accent-color);
+  color: var(--font-color-secondary);
+  font-weight: 700;
+  font-size: 12.5px;
+  cursor: pointer;
+}
+
+.ebe-mini-draft {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 8px;
+  border: 1px solid var(--accent-color);
+  background: var(--background-color-contrast);
+}
+
+.ebe-mini-draft-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ebe-mini-gain-val {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.ebe-mini-chips {
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-bottom: 2px;
+}
+
+/* Light-mode surface & contrast refinements across all 7 themes */
+body[data-theme-mode="light"] .ebe-window {
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.16), 0 2px 10px rgba(0, 0, 0, 0.08);
+}
+
+body[data-theme-mode="light"] .ebe-help-popover {
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.16);
+}
+
+body[data-theme-mode="light"] .ebe-mini-sheet {
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.14);
+}
+
+body[data-theme-mode="light"] .ebe-bypass-btn.selected,
+body[data-theme-mode="light"] .ebe-mini-bypass.selected {
+  border-color: #d97706;
+  background: rgba(217, 119, 6, 0.14);
+  color: #b45309;
+}
+
+body[data-theme-mode="light"] .ebe-mark-btn.filled {
+  border-color: #0284c7;
+}
+
+body[data-theme-mode="light"] .ebe-chip-del:hover {
+  color: #dc2626;
+}

@@ -1,9 +1,9 @@
-// Blind Listening Lab controller & renderer (ABX Discrimination + Blind A/B Preference)
-// Uses unified BS.1770-4 K-weighted dual-rail audio switching via window.mireEQBridge.
+// Blind Listening Lab controller & renderer (ABX Discrimination + 2-way / 3-way Blind Preference)
+// Uses unified BS.1770-4 K-weighted multi-rail audio switching via window.mireEQBridge.
 
 import { SVG } from "./constants.js";
 import { computeStateSignature, countActiveBands } from "./historyStore.js";
-import { randomBit, evaluateSPRT, summarizeTestResult, formatPValue } from "./blindStats.js";
+import { randomBit, randomPermute, evaluateSPRT, summarizeTestResult, formatPValue } from "./blindStats.js";
 
 const EMPTY_SCOPES = { LR: [], L: [], R: [] };
 
@@ -65,14 +65,17 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
         fixedTrials: 10,
         sourceAId: "flat",
         sourceBId: "head",
+        sourceCId: "",
+        useProfileC: false,
         // Frozen snapshots for the active/completed test
         profileA: null,
         profileB: null,
+        profileC: null,
         pairMetrics: null,
         // Running trial state
         trials: [],
         currentTrial: null,
-        activeButton: null, // ABX: "A"|"B"|"X"; Preference: "1"|"2"; Results: "A"|"B"|null
+        activeButton: null, // ABX: "A"|"B"|"X"; Preference: "1"|"2"|"3"; Results: "A"|"B"|"C"|null
         auditionedButtons: new Set(),
         // Completed result summary
         resultSummary: null,
@@ -242,6 +245,23 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
                candidates[0];
     }
 
+    function isThreeWayPreference() {
+        return state.mode === "preference" && !!state.useProfileC;
+    }
+
+    function pickDistinctThirdCandidateId(candidates, candA, candB) {
+        const sigA = computeStateSignature(candA.scopes, candA.balance);
+        const sigB = computeStateSignature(candB.scopes, candB.balance);
+        const distinct = candidates.find(c => {
+            if (c.id === candA.id || c.id === candB.id) return false;
+            const sig = computeStateSignature(c.scopes, c.balance);
+            return sig !== sigA && sig !== sigB;
+        });
+        if (distinct) return distinct.id;
+        const otherId = candidates.find(c => c.id !== candA.id && c.id !== candB.id);
+        return otherId ? otherId.id : candB.id;
+    }
+
     function nextTrialAssignment() {
         if (state.mode === "abx") {
             // Double-blind ABX: randomize both which profile sits behind A/B AND which button X matches
@@ -257,7 +277,17 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
                 xSlot: xMatchesBtnB ? buttonBSlot : buttonASlot
             };
         }
-        // Blind Preference: randomize which profile sits on Option 1 vs Option 2
+        if (isThreeWayPreference()) {
+            // 3-way Blind Preference: uniformly shuffle [A, B, C] across Options 1, 2, 3
+            const order = randomPermute(["A", "B", "C"]);
+            return {
+                index: state.trials.length + 1,
+                option1Slot: order[0],
+                option2Slot: order[1],
+                option3Slot: order[2]
+            };
+        }
+        // 2-way Blind Preference: randomize which profile sits on Option 1 vs Option 2
         const swap = randomBit() === 1;
         return {
             index: state.trials.length + 1,
@@ -274,16 +304,20 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
                 else if (btnKey === "B") physicalSlot = state.currentTrial.buttonBSlot;
                 else physicalSlot = state.currentTrial.xSlot;
             } else {
-                physicalSlot = btnKey === "2"
-                    ? state.currentTrial.option2Slot
-                    : state.currentTrial.option1Slot;
+                if (btnKey === "3" && state.currentTrial.option3Slot) {
+                    physicalSlot = state.currentTrial.option3Slot;
+                } else if (btnKey === "2") {
+                    physicalSlot = state.currentTrial.option2Slot;
+                } else {
+                    physicalSlot = state.currentTrial.option1Slot;
+                }
             }
             state.activeButton = btnKey;
             state.auditionedButtons.add(btnKey);
             bridge.selectBlindSlot(physicalSlot);
             render();
         } else if (state.phase === "results") {
-            const slot = btnKey === "B" ? "B" : "A";
+            const slot = (btnKey === "C" && state.profileC) ? "C" : (btnKey === "B" ? "B" : "A");
             state.activeButton = slot;
             bridge.selectBlindSlot(slot);
             render();
@@ -294,16 +328,26 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
         const candidates = buildCandidateList();
         const candA = resolveCandidate(candidates, state.sourceAId, "flat");
         const candB = resolveCandidate(candidates, state.sourceBId, "head");
+        const threeWay = isThreeWayPreference();
+        const candC = threeWay
+            ? resolveCandidate(candidates, state.sourceCId, pickDistinctThirdCandidateId(candidates, candA, candB))
+            : null;
 
         const sigA = computeStateSignature(candA.scopes, candA.balance);
         const sigB = computeStateSignature(candB.scopes, candB.balance);
-        if (sigA === sigB) {
-            if (onNotify) onNotify("A and B are identical. Pick two different EQs to start.");
+        const sigC = candC ? computeStateSignature(candC.scopes, candC.balance) : null;
+        if (sigA === sigB || (threeWay && (sigA === sigC || sigB === sigC))) {
+            if (onNotify) {
+                onNotify(threeWay
+                    ? "Two or more profiles are identical. Pick three different EQs to start."
+                    : "A and B are identical. Pick two different EQs to start.");
+            }
             return;
         }
 
         state.profileA = { ...candA };
         state.profileB = { ...candB };
+        state.profileC = candC ? { ...candC } : null;
         state.trials = [];
         state.resultSummary = null;
         state.phase = "running";
@@ -320,6 +364,7 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
         state.pairMetrics = bridge.startBlindAudio({
             profileA: state.profileA,
             profileB: state.profileB,
+            profileC: state.profileC,
             initialSlot: initialPhysicalSlot,
             masked: true
         });
@@ -330,15 +375,18 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
     function concludeTest() {
         state.phase = "results";
         state.currentTrial = null;
+        const threeWay = !!state.profileC && state.mode === "preference";
         state.resultSummary = summarizeTestResult({
             mode: state.mode,
             stoppingRule: state.stoppingRule,
             trials: state.trials,
             nameA: state.profileA.shortName,
-            nameB: state.profileB.shortName
+            nameB: state.profileB.shortName,
+            nameC: state.profileC ? state.profileC.shortName : "",
+            useThreeWay: threeWay
         });
 
-        // Unmask visuals while keeping dual rails warm for post-test unblinded A/B auditioning
+        // Unmask visuals while keeping rails warm for post-test unblinded auditioning
         bridge.setBlindMasked(false);
         const defaultSlot = state.resultSummary.winnerSlot || "A";
         state.activeButton = defaultSlot;
@@ -349,6 +397,7 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
     function submitTrialVote(voteValue) {
         if (state.phase !== "running" || !state.currentTrial) return;
 
+        const threeWay = isThreeWayPreference();
         if (state.mode === "abx") {
             const guessButton = voteValue === "B" ? "B" : "A";
             const actualButton = state.currentTrial.xButton;
@@ -360,10 +409,10 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
                 correct: guessButton === actualButton
             });
         } else {
-            const chosenOpt = voteValue === "2" ? "2" : "1";
-            const chosenProfile = chosenOpt === "2"
-                ? state.currentTrial.option2Slot
-                : state.currentTrial.option1Slot;
+            const chosenOpt = (threeWay && voteValue === "3") ? "3" : (voteValue === "2" ? "2" : "1");
+            const chosenProfile = chosenOpt === "3"
+                ? state.currentTrial.option3Slot
+                : (chosenOpt === "2" ? state.currentTrial.option2Slot : state.currentTrial.option1Slot);
             state.trials.push({
                 index: state.currentTrial.index,
                 chosenOpt,
@@ -375,6 +424,14 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
         let shouldStop = false;
         if (state.stoppingRule === "fixed") {
             shouldStop = n >= state.fixedTrials;
+        } else if (threeWay) {
+            const counts = {
+                A: state.trials.filter(t => t.chosenProfile === "A").length,
+                B: state.trials.filter(t => t.chosenProfile === "B").length,
+                C: state.trials.filter(t => t.chosenProfile === "C").length
+            };
+            const sprt = evaluateSPRT({ mode: "preference3", counts, total: n });
+            shouldStop = sprt.concluded;
         } else {
             const countA = state.mode === "abx"
                 ? state.trials.filter(t => t.correct).length
@@ -426,6 +483,7 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
             state.activeButton = null;
         }
         const head = store.getActiveNode();
+        state.useProfileC = false;
         state.sourceAId = (head && nodeAId === head.id) ? "head" : (nodeAId ? `node:${nodeAId}` : "flat");
         state.sourceBId = (head && nodeBId === head.id) ? "head" : (nodeBId ? `node:${nodeBId}` : "head");
         render();
@@ -457,6 +515,7 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
         } else {
             if (k === "w") { e.preventDefault(); selectAuditionButton("1"); return true; }
             if (k === "e") { e.preventDefault(); selectAuditionButton("2"); return true; }
+            if (k === "r" && isThreeWayPreference()) { e.preventDefault(); selectAuditionButton("3"); return true; }
         }
         return false;
     }
@@ -541,8 +600,37 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
         state.sourceAId = candA.id;
         state.sourceBId = candB.id;
 
-        const identical = computeStateSignature(candA.scopes, candA.balance) ===
-                          computeStateSignature(candB.scopes, candB.balance);
+        const threeWay = isThreeWayPreference();
+        let candC = null;
+        if (threeWay) {
+            const fallbackC = pickDistinctThirdCandidateId(candidates, candA, candB);
+            candC = resolveCandidate(candidates, state.sourceCId, fallbackC);
+            state.sourceCId = candC.id;
+        }
+
+        const sigA = computeStateSignature(candA.scopes, candA.balance);
+        const sigB = computeStateSignature(candB.scopes, candB.balance);
+        const sigC = candC ? computeStateSignature(candC.scopes, candC.balance) : null;
+        const identical = (sigA === sigB) || (threeWay && (sigA === sigC || sigB === sigC));
+
+        const profileActionsHtml = state.mode === "preference"
+            ? `<div class="eql-profile-actions">
+                ${!threeWay ? `<button type="button" class="eql-link-btn" data-act="add-profile-c" title="Compare 3 EQs at once">+ Add Profile C</button>` : ""}
+                <button type="button" class="eql-link-btn" data-act="swap-ab" title="Swap A and B">Swap A ↔ B</button>
+               </div>`
+            : `<button type="button" class="eql-link-btn" data-act="swap-ab" title="Swap A and B">Swap A ↔ B</button>`;
+
+        const profileCCardHtml = threeWay && candC ? `
+            <label class="eql-profile-card is-c">
+                <div class="eql-profile-card-head">
+                    <span class="eql-slot-tag eql-slot-c">C</span>
+                    <span class="eql-profile-card-title">Profile C</span>
+                    <button type="button" class="eql-card-remove-btn" data-act="remove-profile-c" title="Remove Profile C" aria-label="Remove Profile C">×</button>
+                </div>
+                <select class="eql-select" data-role="select-c">${buildOptionGroupsHtml(candidates, candC.id)}</select>
+                <span class="eql-profile-card-meta">${escapeHtml(describeCandidate(candC))}</span>
+            </label>
+        ` : "";
 
         containerEl.innerHTML = `
             <div class="eql-blind-wrap">
@@ -557,7 +645,7 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
                         </button>
                         <button type="button" class="eql-seg-btn${state.mode === "preference" ? " is-active" : ""}" data-set-mode="preference">
                             <strong>Blind Preference</strong>
-                            <span>Which do I prefer?</span>
+                            <span>Which do I prefer? (2–3 EQs)</span>
                         </button>
                     </div>
                 </div>
@@ -580,9 +668,9 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
                 <div class="eql-blind-section eql-profiles-section">
                     <div class="eql-blind-label-row">
                         <span class="eql-blind-label">Profiles</span>
-                        <button type="button" class="eql-link-btn" data-act="swap-ab" title="Swap A and B">Swap A ↔ B</button>
+                        ${profileActionsHtml}
                     </div>
-                    <div class="eql-profile-cards">
+                    <div class="eql-profile-cards${threeWay ? " is-three" : ""}">
                         <label class="eql-profile-card is-a">
                             <div class="eql-profile-card-head">
                                 <span class="eql-slot-tag eql-slot-a">A</span>
@@ -599,19 +687,20 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
                             <select class="eql-select" data-role="select-b">${buildOptionGroupsHtml(candidates, candB.id)}</select>
                             <span class="eql-profile-card-meta">${escapeHtml(describeCandidate(candB))}</span>
                         </label>
+                        ${profileCCardHtml}
                     </div>
                 </div>
 
                 ${identical ? `
                     <div class="eql-match-card is-warn">
-                        <span>A and B are identical. Pick two different EQs to start.</span>
+                        <span>${threeWay ? "Two or more profiles are identical. Pick three different EQs to start." : "A and B are identical. Pick two different EQs to start."}</span>
                     </div>
                 ` : ""}
 
                 <div class="eql-blind-footer">
                     <button type="button" class="eql-primary-btn" data-act="start-test"${identical ? " disabled" : ""}>
                         ${SVG.lab}
-                        <span>Start ${state.mode === "abx" ? "ABX" : "Blind Preference"} Test</span>
+                        <span>Start ${state.mode === "abx" ? "ABX" : (threeWay ? "3-Way Preference" : "Blind Preference")} Test</span>
                     </button>
                 </div>
             </div>
@@ -639,8 +728,28 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
         }
         const selA = containerEl.querySelector('[data-role="select-a"]');
         const selB = containerEl.querySelector('[data-role="select-b"]');
+        const selC = containerEl.querySelector('[data-role="select-c"]');
         if (selA) selA.addEventListener("change", () => { state.sourceAId = selA.value; render(); });
         if (selB) selB.addEventListener("change", () => { state.sourceBId = selB.value; render(); });
+        if (selC) selC.addEventListener("change", () => { state.sourceCId = selC.value; render(); });
+
+        const addCBtn = containerEl.querySelector('[data-act="add-profile-c"]');
+        if (addCBtn) {
+            addCBtn.addEventListener("click", () => {
+                state.useProfileC = true;
+                state.sourceCId = pickDistinctThirdCandidateId(candidates, candA, candB);
+                render();
+            });
+        }
+        const remCBtn = containerEl.querySelector('[data-act="remove-profile-c"]');
+        if (remCBtn) {
+            remCBtn.addEventListener("click", (e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                state.useProfileC = false;
+                render();
+            });
+        }
 
         const swapBtn = containerEl.querySelector('[data-act="swap-ab"]');
         if (swapBtn) {
@@ -665,8 +774,11 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
             : Math.min(95, Math.round((state.trials.length / 16) * 100));
 
         const isAbx = state.mode === "abx";
+        const threeWay = isThreeWayPreference();
         const heardX = state.auditionedButtons.has("X");
-        const heardBoth = state.auditionedButtons.has("1") && state.auditionedButtons.has("2");
+        const heardAllPref = state.auditionedButtons.has("1") &&
+            state.auditionedButtons.has("2") &&
+            (!threeWay || state.auditionedButtons.has("3"));
 
         const auditionHtml = isAbx ? `
             <div class="eql-audition-grid is-three">
@@ -683,6 +795,21 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
                     <span class="eql-audition-key">X</span>
                 </button>
             </div>
+        ` : (threeWay ? `
+            <div class="eql-audition-grid is-three">
+                <button type="button" class="eql-audition-btn is-mystery${state.activeButton === "1" ? " is-playing" : ""}" data-audition="1" title="Listen to Option 1 (shortcut: W)">
+                    <kbd class="eql-pad-kbd">W</kbd>
+                    <span class="eql-audition-key is-option">Option 1</span>
+                </button>
+                <button type="button" class="eql-audition-btn is-mystery${state.activeButton === "2" ? " is-playing" : ""}" data-audition="2" title="Listen to Option 2 (shortcut: E)">
+                    <kbd class="eql-pad-kbd">E</kbd>
+                    <span class="eql-audition-key is-option">Option 2</span>
+                </button>
+                <button type="button" class="eql-audition-btn is-mystery${state.activeButton === "3" ? " is-playing" : ""}" data-audition="3" title="Listen to Option 3 (shortcut: R)">
+                    <kbd class="eql-pad-kbd">R</kbd>
+                    <span class="eql-audition-key is-option">Option 3</span>
+                </button>
+            </div>
         ` : `
             <div class="eql-audition-grid is-two">
                 <button type="button" class="eql-audition-btn is-mystery${state.activeButton === "1" ? " is-playing" : ""}" data-audition="1" title="Listen to Option 1 (shortcut: W)">
@@ -694,7 +821,7 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
                     <span class="eql-audition-key is-option">Option 2</span>
                 </button>
             </div>
-        `;
+        `);
 
         const voteHtml = isAbx ? `
             <div class="eql-vote-prompt">${heardX ? "Which one is X?" : "Listen to X, then choose:"}</div>
@@ -702,13 +829,20 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
                 <button type="button" class="eql-vote-btn" data-vote="A">X is A</button>
                 <button type="button" class="eql-vote-btn" data-vote="B">X is B</button>
             </div>
+        ` : (threeWay ? `
+            <div class="eql-vote-prompt">${heardAllPref ? "Which sounded best?" : "Compare 1, 2, and 3, then vote:"}</div>
+            <div class="eql-vote-grid is-three">
+                <button type="button" class="eql-vote-btn" data-vote="1">Prefer 1</button>
+                <button type="button" class="eql-vote-btn" data-vote="2">Prefer 2</button>
+                <button type="button" class="eql-vote-btn" data-vote="3">Prefer 3</button>
+            </div>
         ` : `
-            <div class="eql-vote-prompt">${heardBoth ? "Which sounded better?" : "Compare 1 and 2, then vote:"}</div>
+            <div class="eql-vote-prompt">${heardAllPref ? "Which sounded better?" : "Compare 1 and 2, then vote:"}</div>
             <div class="eql-vote-grid">
                 <button type="button" class="eql-vote-btn" data-vote="1">Prefer 1</button>
                 <button type="button" class="eql-vote-btn" data-vote="2">Prefer 2</button>
             </div>
-        `;
+        `);
 
         containerEl.innerHTML = `
             <div class="eql-blind-wrap is-running">
@@ -752,8 +886,8 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
             exitToSetup();
             return;
         }
-        const pair = state.pairMetrics || { autoGainA: 0, autoGainB: 0, sharedSafetyDb: 0 };
         const isAbx = res.mode === "abx";
+        const isThreeWay = !!res.isThreeWay && !!state.profileC;
 
         const statCardsHtml = isAbx ? `
             <div class="eql-stat-card">
@@ -771,7 +905,7 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
         ` : `
             <div class="eql-stat-card">
                 <span class="eql-stat-label">Split</span>
-                <strong class="eql-stat-val">A: ${res.picksA} · B: ${res.picksB}</strong>
+                <strong class="eql-stat-val${isThreeWay ? " is-compact" : ""}">${isThreeWay ? `A: ${res.picksA} · B: ${res.picksB} · C: ${res.picksC}` : `A: ${res.picksA} · B: ${res.picksB}`}</strong>
             </div>
             <div class="eql-stat-card">
                 <span class="eql-stat-label">p-value</span>
@@ -788,10 +922,23 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
                 const profLabel = t.actualProfile === "A" ? state.profileA.shortName : state.profileB.shortName;
                 return `<span class="eql-trial-chip ${t.correct ? "is-hit" : "is-miss"}" title="Trial ${t.index}: X matched ${t.actualButton} (${escapeHtml(profLabel)}), guessed ${t.guessButton}">#${t.index} ${t.correct ? "✓" : "✗"}</span>`;
             }
-            return `<span class="eql-trial-chip ${t.chosenProfile === "A" ? "is-a" : "is-b"}" title="Trial ${t.index}: Option ${t.chosenOpt} was Profile ${t.chosenProfile}">#${t.index} ${t.chosenProfile}</span>`;
+            const chipCls = t.chosenProfile === "C" ? "is-c" : (t.chosenProfile === "B" ? "is-b" : "is-a");
+            return `<span class="eql-trial-chip ${chipCls}" title="Trial ${t.index}: Option ${t.chosenOpt} was Profile ${t.chosenProfile}">#${t.index} ${t.chosenProfile}</span>`;
         }).join("");
 
-        const winnerProfile = res.winnerSlot === "A" ? state.profileA : (res.winnerSlot === "B" ? state.profileB : null);
+        const winnerProfile = res.winnerSlot === "A"
+            ? state.profileA
+            : (res.winnerSlot === "B" ? state.profileB : (res.winnerSlot === "C" ? state.profileC : null));
+
+        const unblindCCardHtml = isThreeWay ? `
+            <div class="eql-unblind-card">
+                <div class="eql-unblind-card-head">
+                    <span class="eql-slot-tag eql-slot-c">C</span>
+                    <span class="eql-unblind-name" title="${escapeHtml(state.profileC.name)}">${escapeHtml(state.profileC.name)}</span>
+                </div>
+                <button type="button" class="eql-tool-btn eql-listen-btn${state.activeButton === "C" ? " is-active-rail" : ""}" data-listen-res="C">Listen C</button>
+            </div>
+        ` : "";
 
         containerEl.innerHTML = `
             <div class="eql-blind-wrap is-results">
@@ -802,7 +949,7 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
 
                 <div class="eql-stat-grid">${statCardsHtml}</div>
 
-                <div class="eql-unblind-cards">
+                <div class="eql-unblind-cards${isThreeWay ? " is-three" : ""}">
                     <div class="eql-unblind-card">
                         <div class="eql-unblind-card-head">
                             <span class="eql-slot-tag eql-slot-a">A</span>
@@ -817,6 +964,7 @@ export function createBlindLabController({ bridge, store, onNotify, onApplyWinne
                         </div>
                         <button type="button" class="eql-tool-btn eql-listen-btn${state.activeButton === "B" ? " is-active-rail" : ""}" data-listen-res="B">Listen B</button>
                     </div>
+                    ${unblindCCardHtml}
                 </div>
 
                 ${chipsHtml ? `<div class="eql-trial-chips">${chipsHtml}</div>` : ""}

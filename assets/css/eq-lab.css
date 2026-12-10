@@ -902,6 +902,11 @@ body[data-theme-mode="light"] #mire-eq-lab {
   color: #a78bfa;
 }
 
+#mire-eq-lab .eql-slot-c {
+  background-color: rgba(52, 211, 153, 0.22);
+  color: #34d399;
+}
+
 #mire-eq-lab .eql-select {
   flex: 1 1 auto;
   min-width: 0;
@@ -1102,6 +1107,10 @@ body[data-theme-mode="light"] #mire-eq-lab {
   gap: 8px;
 }
 
+#mire-eq-lab .eql-vote-grid.is-three {
+  grid-template-columns: repeat(3, 1fr);
+}
+
 #mire-eq-lab .eql-vote-btn {
   padding: 9px 10px;
   border-radius: 6px;
@@ -1251,6 +1260,11 @@ body[data-theme-mode="light"] #mire-eq-lab {
   color: #a78bfa;
 }
 
+#mire-eq-lab .eql-trial-chip.is-c {
+  background-color: rgba(52, 211, 153, 0.18);
+  color: #34d399;
+}
+
 #mire-eq-lab .eql-results-actions {
   display: flex;
   align-items: center;
@@ -1390,11 +1404,42 @@ body[data-theme-mode="light"] #mire-eq-lab {
   flex: 1 1 auto;
 }
 
+#mire-eq-lab .eql-profile-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+}
+
 #mire-eq-lab .eql-profile-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
   flex: 1 1 auto;
+}
+
+#mire-eq-lab .eql-profile-cards.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+#mire-eq-lab .eql-card-remove-btn {
+  margin-left: auto;
+  width: 20px;
+  height: 20px;
+  border-radius: 4px;
+  border: none;
+  background: transparent;
+  color: var(--font-color-inputs);
+  font-size: 15px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+#mire-eq-lab .eql-card-remove-btn:hover {
+  background-color: var(--eql-hover-bg);
+  color: var(--font-color-primary);
 }
 
 #mire-eq-lab .eql-profile-card {
@@ -1545,10 +1590,19 @@ body[data-theme-mode="light"] #mire-eq-lab {
   font-size: 16px;
 }
 
+#mire-eq-lab .eql-stat-val.is-compact {
+  font-size: 13px;
+  white-space: nowrap;
+}
+
 #mire-eq-lab .eql-unblind-cards {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+}
+
+#mire-eq-lab .eql-unblind-cards.is-three {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 
 #mire-eq-lab .eql-unblind-card {
@@ -1804,8 +1858,8 @@ body[data-theme-mode="light"] #mire-eq-lab {
 
 /* Responsive Flex Scaling so small window resizes never force scrolling */
 #mire-eq-lab .eql-blind-wrap {
-  padding: clamp(8px, 2.2%, 13px) clamp(10px, 2.6%, 14px);
-  gap: clamp(7px, 2%, 12px);
+  padding: clamp(8px, 1.8%, 11px) clamp(10px, 2.4%, 13px);
+  gap: clamp(6px, 1.5%, 10px);
 }
 
 #mire-eq-lab .eql-seg-btn {
@@ -1881,14 +1935,19 @@ body[data-theme-mode="light"] #mire-eq-lab {
 
 #mire-eq-lab .eql-profile-card {
   justify-content: flex-start;
-  padding: 10px 11px;
-  gap: 7px;
+  padding: 8px 9px;
+  gap: 5px;
 }
 
 #mire-eq-lab .eql-profile-card .eql-select {
   flex: 0 0 auto;
-  height: 32px;
-  padding: 4px 8px;
+  height: 30px;
+  padding: 3px 7px;
+}
+
+#mire-eq-lab .eql-match-card.is-warn {
+  padding: 5px 9px;
+  font-size: 11px;
 }
 
 #mire-eq-lab .eql-loop-toggle-btn {

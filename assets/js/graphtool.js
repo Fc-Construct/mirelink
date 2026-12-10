@@ -225,7 +225,6 @@ doc.html(`
                   <select class="eq-track">
                       <option value="pink" selected>Pink Noise</option>
                       <option value="scarlet">Scarlet Fire</option>
-                      <option value="tone">Tone Generator</option>
                       <option value="custom-eq-track">Uploaded</option>
                   </select>
                   <button type="button" id="send-demo-to-stems" class="eq-demo-stems-btn" title="Send EQ Demo track to FOH Stem Mixer">
@@ -249,20 +248,15 @@ doc.html(`
                   <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24"><path d="M3 22v-20l18 10-18 10z"/></svg>
                 </div>
               </div>
-              <div class="settings-row hidden" name="tone-gen-range" style="margin-top:0;">
-                <span name="title">Tone Generator Range</span>
-                <span><input name="tone-generator-from" type="number" min="20" max="20000" step="1" value="20"></input></span>
-                <span><input name="tone-generator-to" type="number" min="20" max="20000" step="1" value="20000"></input></span>
-              </div>
-              <div class="eq-demo hidden" name="tone-gen-slider" style="margin:2px 0 6px 0;">
-                <span name="current-freq">Freq: <span class="freq-text">20</span> Hz</span>
-                <input name="tone-generator-freq" type="range" min="0" max="1" step="0.0001" value="0" />
-              </div>
             </div>
             <div class="extra-eq">
               <div class="eq-title-row">
                 <h4 style="margin:0">Parametric Equalizer</h4>
                 <button type="button" class="eq-info-btn" id="eq-info-toggle" aria-expanded="false" aria-controls="eq-info-popover" aria-label="About loudness matching and clipping protection">ⓘ</button>
+                <button type="button" id="open-eq-by-ear" class="eq-peak-finder-btn" title="Open Peak Finder (Guided Sine Sweep &amp; 3-Point Peak Hunter)">
+                  <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M2 12c2.2-6 4.8-6 7 0s4.8 6 7 0 4.2-6 6 0"/></svg>
+                  <span>Peak Finder</span>
+                </button>
                 <div class="eq-info-popover hidden" id="eq-info-popover" role="tooltip">
                   <p><strong>Nodes:</strong> Double-click the graph to drop a node and start EQing. Drag for frequency and gain (hold Shift for fine control), scroll to change Q, or double-click a node to reset or remove it.</p>
                   <p><strong>Auto-Gain Bypass (B):</strong> A/B test with automatic volume matching (approximate) so boosts don't skew comparisons, with clipping protection built in.</p>

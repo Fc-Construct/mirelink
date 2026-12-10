@@ -510,7 +510,7 @@ div.extra-panel > div.extra-music-player {
   margin: 0 0 14px 0;
   display: flex;
   align-items: stretch;
-  gap: 8px;
+  gap: 6px;
 }
 
 div.extra-panel > div.extra-music-player > button.music-player-btn {
@@ -519,9 +519,10 @@ div.extra-panel > div.extra-music-player > button.music-player-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: 5px;
   margin-bottom: 0 !important;
-  padding: 0.65em 0.6em;
+  padding: 0.62em 0.45em;
+  font-size: 12px;
   font-weight: 600;
   white-space: nowrap;
   background-color: var(--background-color);
@@ -803,6 +804,48 @@ div.extra-panel div.eq-title-row {
   align-items: center;
   gap: 5px;
   margin: 0 0 6px 0;
+}
+
+div.extra-panel div.eq-title-row > button.eq-peak-finder-btn {
+  margin: 0 0 0 auto !important;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 5px;
+  border: 1px solid var(--background-color-contrast-more);
+  background-color: var(--background-color);
+  color: var(--font-color-primary);
+  font-family: var(--font-primary);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+
+div.extra-panel div.eq-title-row > button.eq-peak-finder-btn svg,
+div.extra-panel div.eq-title-row > button.eq-peak-finder-btn span {
+  color: inherit !important;
+}
+
+div.extra-panel div.eq-title-row > button.eq-peak-finder-btn svg {
+  flex: 0 0 auto;
+  display: block;
+}
+
+div.extra-panel div.eq-title-row > button.eq-peak-finder-btn:hover {
+  border-color: var(--accent-color);
+  color: var(--accent-color);
+}
+
+div.extra-panel div.eq-title-row > button.eq-peak-finder-btn.selected {
+  background-color: var(--background-color-selected) !important;
+  border-color: var(--accent-color) !important;
+  color: var(--font-color-selected) !important;
 }
 
 div.extra-panel button.eq-info-btn {

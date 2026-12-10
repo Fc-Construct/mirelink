@@ -152,6 +152,7 @@
           { label: "8-band EQ", text: "Starts with 8 default bands you can type values into directly (or add/remove with + / -)." },
           { label: "Graph nodes", text: "Double-click the graph to drop a node and start EQing. Drag to move (hold Shift for fine control), scroll for Q, or double-click a node to reset or remove it." },
           { label: "EQ Scope", text: "Switch between L+R, Left, and Right for per-channel trims." },
+          { label: "Peak Finder", text: "Sweep a sine tone by ear to pinpoint narrowband peaks or dips and drop bands directly into your EQ." },
           { label: "Bypass (B)", text: "A/B test with automatic volume matching (approximate)." }
         ]
       },
@@ -497,22 +498,34 @@
   }
 
   // --------------------------------------------------------------------------
-  // 3. First-Time Visitor Prompt (anchored top-left of graph plot area)
+  // 3. First-Time Visitor Prompt (anchored just right of the left sidebar)
   // --------------------------------------------------------------------------
   function positionWelcomePrompt() {
     if (!state.welcomeEl) return;
     const cardRect = state.welcomeEl.getBoundingClientRect();
     const pad = 12;
+    const sidebar = document.querySelector("div.extra-panel, section.parts-left, div.controls");
     const plotAnchor =
       document.querySelector("div.graph-svg-wrap") ||
       document.querySelector("div.graph-sizer");
 
     let left = pad;
+    if (sidebar) {
+      const sr = sidebar.getBoundingClientRect();
+      if (isVisibleRect(sr)) {
+        left = sr.right + 16;
+      }
+    } else if (plotAnchor) {
+      const r = plotAnchor.getBoundingClientRect();
+      if (isVisibleRect(r)) {
+        left = r.left + 16;
+      }
+    }
+
     let top = 56;
     if (plotAnchor) {
       const r = plotAnchor.getBoundingClientRect();
       if (isVisibleRect(r)) {
-        left = r.left + 16;
         top = r.top + 16;
       }
     }

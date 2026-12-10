@@ -141,8 +141,8 @@ import {
 
                 <div class="eql-info-popover hidden" data-role="info-popover" role="tooltip">
                     <p><strong>History Tree:</strong> Edits record automatically per preset. Click any earlier node to branch off without losing newer tweaks, double-click to rename, or compare two nodes on the graph.</p>
-                    <p><strong>Blind Tester:</strong> Double-blind ABX Test randomizes both A/B and X every trial to check if you can tell them apart; Blind Preference randomizes Option 1/2 to check which you prefer. Uses exact binomial p-values; <em>Adaptive</em> uses Wald's Sequential Probability Ratio Test (SPRT) to stop early once p &lt; 0.05 (approx. 6–25 trials). Use <strong>W / E / R</strong> to switch (Export <strong>E</strong> and Bypass <strong>B</strong> are locked during active tests).</p>
-                    <p><strong>Auto Volume Match:</strong> Both rails are level-matched using ITU-R BS.1770 K-weighted loudness estimation with shared anti-clipping headroom, matching sidebar Bypass.</p>
+                    <p><strong>Blind Tester:</strong> Double-blind ABX Test randomizes both A/B and X every trial to check if you can tell them apart; Blind Preference supports 2 or 3 EQs (A/B/C) and randomizes Option 1/2/3 every trial to check which you prefer. Uses exact binomial p-values; <em>Adaptive</em> uses Wald's Sequential Probability Ratio Test (SPRT) to stop early once p &lt; 0.05 (approx. 6–25 trials). Use <strong>W / E / R</strong> to switch (Export <strong>E</strong> and Bypass <strong>B</strong> are locked during active tests).</p>
+                    <p><strong>Auto Volume Match:</strong> All active rails are level-matched using ITU-R BS.1770 K-weighted loudness estimation with shared anti-clipping headroom, matching sidebar Bypass.</p>
                     <p><strong>Credit:</strong> History tree and blind testing workflow inspired by <a href="https://github.com/andrewsalinas09/Fletcher" target="_blank" rel="noopener noreferrer">Fletcher</a>.</p>
                 </div>
 

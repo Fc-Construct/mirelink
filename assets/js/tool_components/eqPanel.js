@@ -144,7 +144,6 @@ function addExtra() {
     let pinkNoiseAudio, pinkNoiseSource, scarletFireAudio, scarletFireSource,
         uploadedAudio, uploadedSource, uploadedObjectURL, uploadedFile, currentAudio, currentSource,
         demoAudio, demoSource;
-    let toneGenActive = false;
     let isPlayingAudio = false;
     let externalYieldCallback = null;
     const volumeSubscribers = new Set();
@@ -213,6 +212,16 @@ function addExtra() {
     let altGain = audioContext.createGain();
     altGain.gain.value = 0;
 
+    // Third parallel EQ rail (Bus C) for 3-way Blind Preference crossfading
+    let thirdInputSplit = audioContext.createChannelSplitter(2);
+    let thirdBalL = audioContext.createGain();
+    let thirdBalR = audioContext.createGain();
+    thirdBalL.gain.value = 1;
+    thirdBalR.gain.value = 1;
+    let thirdOutputMerge = audioContext.createChannelMerger(2);
+    let thirdGain = audioContext.createGain();
+    thirdGain.gain.value = 0;
+
     let postEqSum = audioContext.createGain();
     postEqSum.gain.value = 1;
 
@@ -234,12 +243,19 @@ function addExtra() {
     altOutputMerge.connect(altGain);
     altGain.connect(postEqSum);
 
+    sourceBus.connect(thirdInputSplit);
+    thirdBalL.connect(thirdOutputMerge, 0, 0);
+    thirdBalR.connect(thirdOutputMerge, 0, 1);
+    thirdOutputMerge.connect(thirdGain);
+    thirdGain.connect(postEqSum);
+
     let blindAudioState = {
         active: false,
         slot: "A",
         masked: false,
         profileA: null,
-        profileB: null
+        profileB: null,
+        profileC: null
     };
 
     let channelSplitter = audioContext.createChannelSplitter(2);
@@ -292,6 +308,15 @@ function addExtra() {
             }
             if (typeof window.toggleEQLab === "function") {
                 window.toggleEQLab();
+            }
+        });
+    }
+
+    const openEqByEarBtn = document.getElementById("open-eq-by-ear");
+    if (openEqByEarBtn) {
+        openEqByEarBtn.addEventListener("click", () => {
+            if (typeof window.toggleEQByEar === "function") {
+                window.toggleEQByEar();
             }
         });
     }
@@ -690,11 +715,12 @@ function addExtra() {
         eqSession.bypassed = !!bypassed;
         if (disableFiltersBtn) {
             disableFiltersBtn.classList.toggle("selected", eqSession.bypassed);
-            disableFiltersBtn.innerText = eqSession.bypassed ? "Bypassed" : "Bypass";
+            disableFiltersBtn.setAttribute("aria-pressed", eqSession.bypassed ? "true" : "false");
         }
         if (shouldApply) {
             applyEQ();
         }
+        emitEQBridge({ type: "bypass", bypassed: eqSession.bypassed });
     };
 
     // Pure EQ transfer curve overlay on #fr-graph (renders active total for current scope)
@@ -1866,32 +1892,47 @@ function addExtra() {
         };
     }
 
-    function computePairAudioGainState(profileA, profileB) {
+    function computePairAudioGainState(profileA, profileB, profileC) {
         let sr = audioContext ? audioContext.sampleRate : 48000;
         let chainA = profileToAudioChain(profileA);
         let chainB = profileToAudioChain(profileB);
+        let hasC = !!profileC;
+        let chainC = hasC ? profileToAudioChain(profileC) : null;
+        let chains = hasC ? [chainA, chainB, chainC] : [chainA, chainB];
         let volFrac = getMasterVolFraction();
-        if (Equalizer.calc_pair_gain_state) {
+
+        if (Equalizer.calc_multi_gain_state) {
+            return Equalizer.calc_multi_gain_state(chains, sr, volFrac);
+        }
+        if (!hasC && Equalizer.calc_pair_gain_state) {
             return Equalizer.calc_pair_gain_state(chainA, chainB, sr, volFrac);
         }
         // Fallback if equalizer.js is stale-cached: compute identical BS.1770 K-weighted match & clip guard
-        let autoGainA = Equalizer.calc_loudness_offset ? Equalizer.calc_loudness_offset(chainA.L, chainA.R, sr) : 0;
-        let autoGainB = Equalizer.calc_loudness_offset ? Equalizer.calc_loudness_offset(chainB.L, chainB.R, sr) : 0;
-        let pAL = Equalizer.calc_filters_preamp ? Equalizer.calc_filters_preamp(chainA.L, sr) : 0;
-        let pAR = Equalizer.calc_filters_preamp ? Equalizer.calc_filters_preamp(chainA.R, sr) : 0;
-        let pBL = Equalizer.calc_filters_preamp ? Equalizer.calc_filters_preamp(chainB.L, sr) : 0;
-        let pBR = Equalizer.calc_filters_preamp ? Equalizer.calc_filters_preamp(chainB.R, sr) : 0;
-        let peakA = Math.max(-pAL, -pAR);
-        let peakB = Math.max(-pBL, -pBR);
-        let worstMatchedBoostDb = Math.max(0, peakA + autoGainA, peakB + autoGainB);
+        let autoGains = [];
+        let peakPreamps = [];
+        let worstMatchedBoostDb = 0;
+        for (let i = 0; i < chains.length; ++i) {
+            let ch = chains[i];
+            let ag = Equalizer.calc_loudness_offset ? Equalizer.calc_loudness_offset(ch.L, ch.R, sr, ch.balance) : 0;
+            let pL = Equalizer.calc_filters_preamp ? Equalizer.calc_filters_preamp(ch.L, sr) : 0;
+            let pR = Equalizer.calc_filters_preamp ? Equalizer.calc_filters_preamp(ch.R, sr) : 0;
+            let peak = Math.max(-pL, -pR);
+            autoGains.push(ag);
+            peakPreamps.push(Math.min(pL, pR));
+            if (peak + ag > worstMatchedBoostDb) worstMatchedBoostDb = peak + ag;
+        }
         let masterHeadroomDb = (volFrac > 1e-4) ? (-20 * Math.log10(volFrac)) : 48;
         let freeHeadroomDb = Math.max(0, masterHeadroomDb - 0.2);
         let overflowDb = Math.max(0, worstMatchedBoostDb - freeHeadroomDb);
         return {
-            autoGainA: autoGainA,
-            autoGainB: autoGainB,
-            peakPreampA: Math.min(pAL, pAR),
-            peakPreampB: Math.min(pBL, pBR),
+            autoGains: autoGains,
+            peakPreamps: peakPreamps,
+            autoGainA: autoGains[0] || 0,
+            autoGainB: autoGains[1] || 0,
+            autoGainC: autoGains[2] || 0,
+            peakPreampA: peakPreamps[0] || 0,
+            peakPreampB: peakPreamps[1] || 0,
+            peakPreampC: peakPreamps[2] || 0,
             sharedSafetyDb: overflowDb > 0 ? -overflowDb : 0
         };
     }
@@ -3221,38 +3262,41 @@ function addExtra() {
             } : null;
             drawEQOverlay(0);
         },
-        computePairLoudness: (profileA, profileB) => computePairAudioGainState(profileA, profileB),
-        startBlindAudio: ({ profileA, profileB, initialSlot, masked }) => {
+        computePairLoudness: (profileA, profileB, profileC) => computePairAudioGainState(profileA, profileB, profileC),
+        startBlindAudio: ({ profileA, profileB, profileC, initialSlot, masked }) => {
+            const cloneProfile = (p) => p ? {
+                scopes: {
+                    LR: cloneFilterArray(p.scopes && p.scopes.LR),
+                    L: cloneFilterArray(p.scopes && p.scopes.L),
+                    R: cloneFilterArray(p.scopes && p.scopes.R)
+                },
+                balance: Number.isFinite(Number(p.balance)) ? Number(p.balance) : 0
+            } : { scopes: { LR: [], L: [], R: [] }, balance: 0 };
+
             blindAudioState.active = true;
-            blindAudioState.slot = initialSlot === "B" ? "B" : "A";
+            blindAudioState.profileA = cloneProfile(profileA);
+            blindAudioState.profileB = cloneProfile(profileB);
+            blindAudioState.profileC = profileC ? cloneProfile(profileC) : null;
+            blindAudioState.slot = (initialSlot === "C" && blindAudioState.profileC)
+                ? "C"
+                : (initialSlot === "B" ? "B" : "A");
             blindAudioState.masked = !!masked;
-            blindAudioState.profileA = profileA ? {
-                scopes: {
-                    LR: cloneFilterArray(profileA.scopes && profileA.scopes.LR),
-                    L: cloneFilterArray(profileA.scopes && profileA.scopes.L),
-                    R: cloneFilterArray(profileA.scopes && profileA.scopes.R)
-                },
-                balance: Number.isFinite(Number(profileA.balance)) ? Number(profileA.balance) : 0
-            } : { scopes: { LR: [], L: [], R: [] }, balance: 0 };
-            blindAudioState.profileB = profileB ? {
-                scopes: {
-                    LR: cloneFilterArray(profileB.scopes && profileB.scopes.LR),
-                    L: cloneFilterArray(profileB.scopes && profileB.scopes.L),
-                    R: cloneFilterArray(profileB.scopes && profileB.scopes.R)
-                },
-                balance: Number.isFinite(Number(profileB.balance)) ? Number(profileB.balance) : 0
-            } : { scopes: { LR: [], L: [], R: [] }, balance: 0 };
 
             syncBlindMaskUI();
             syncStereoRailFromProfile("A", blindAudioState.profileA);
             syncStereoRailFromProfile("B", blindAudioState.profileB);
+            if (blindAudioState.profileC) {
+                syncStereoRailFromProfile("C", blindAudioState.profileC);
+            }
             syncDownstreamBalanceForMode();
             syncAudioGainTargets(false);
-            return computePairAudioGainState(blindAudioState.profileA, blindAudioState.profileB);
+            return computePairAudioGainState(blindAudioState.profileA, blindAudioState.profileB, blindAudioState.profileC);
         },
         selectBlindSlot: (slot) => {
             if (!blindAudioState.active) return;
-            blindAudioState.slot = slot === "B" ? "B" : "A";
+            blindAudioState.slot = (slot === "C" && blindAudioState.profileC)
+                ? "C"
+                : (slot === "B" ? "B" : "A");
             syncAudioGainTargets(false);
         },
         setBlindMasked: (masked) => {
@@ -3265,6 +3309,7 @@ function addExtra() {
             blindAudioState.masked = false;
             blindAudioState.profileA = null;
             blindAudioState.profileB = null;
+            blindAudioState.profileC = null;
             syncBlindMaskUI();
             syncWetFilterChain();
             syncDownstreamBalanceForMode();
@@ -3318,17 +3363,17 @@ function addExtra() {
             let eqTrack = document.querySelector("div.extra-panel .eq-track");
             let selectedOpt = eqTrack && eqTrack.options ? eqTrack.options[eqTrack.selectedIndex] : null;
             let trackLabel = selectedOpt ? (selectedOpt.textContent || "").trim() : "Pink Noise";
-            const activeEl = (!toneGenActive && demoAudio) ? demoAudio : null;
+            const activeEl = demoAudio || null;
             const dur = (activeEl && isFinite(activeEl.duration) && activeEl.duration > 0) ? activeEl.duration : 0;
             const cur = (activeEl && isFinite(activeEl.currentTime) && activeEl.currentTime >= 0) ? activeEl.currentTime : 0;
             return {
                 isPlaying: !!isPlayingAudio,
                 source: "demo",
-                isToneGen: !!toneGenActive,
+                isToneGen: false,
                 trackLabel: trackLabel || "Pink Noise",
                 currentTime: cur,
                 duration: dur,
-                seekable: !toneGenActive && dur > 0
+                seekable: dur > 0
             };
         },
         seekActiveAudio: (sec) => {
@@ -3340,12 +3385,133 @@ function addExtra() {
             let el = null;
             if (state.source === "music") {
                 el = window.__mireMusicPlayerAudio || (currentAudio && currentAudio !== demoAudio ? currentAudio : null);
-            } else if (state.source === "demo" && !toneGenActive) {
+            } else if (state.source === "demo") {
                 el = demoAudio || currentAudio;
             }
             if (!el || !isFinite(el.duration) || el.duration <= 0) return;
             const clamped = Math.max(0, Math.min(el.duration - 0.05, Number(sec) || 0));
             el.currentTime = clamped;
+        },
+        setScope: (scope) => {
+            if (scope === "LR" || scope === "L" || scope === "R") {
+                setActiveEQScope(scope);
+            }
+        },
+        getBypass: () => !!eqSession.bypassed,
+        setBypass: (bypassed) => {
+            setBypassState(!!bypassed, true);
+        },
+        upsertBand: ({ scope, bandIndex, freq, q, gain, type = "PK", disabled = false, commit = false, reason = "eq-by-ear" } = {}) => {
+            const targetScope = (scope === "L" || scope === "R" || scope === "LR") ? scope : eqSession.scope;
+            saveCurrentScopeDOM();
+            if (eqSession.scope !== targetScope) {
+                setActiveEQScope(targetScope);
+            }
+            let list = eqSession.scopes[targetScope];
+            if (!Array.isArray(list) || !list.length) {
+                list = cloneDefaultFilters();
+                eqSession.scopes[targetScope] = list;
+            }
+
+            const cleanFreq = Math.max(20, Math.min(20000, Math.round(Number(freq) || 1000)));
+            const cleanQ = Math.max(0.1, Math.min(20, Math.round((Number(q) || 1) * 100) / 100));
+            const cleanGain = Math.max(-24, Math.min(24, Math.round((Number(gain) || 0) * 10) / 10));
+            const cleanType = (type === "LSQ" || type === "HSQ" || type === "PK") ? type : "PK";
+
+            let idx = (Number.isInteger(bandIndex) && bandIndex >= 0 && bandIndex < list.length) ? bandIndex : -1;
+            if (idx < 0) {
+                const logTarget = Math.log(cleanFreq);
+                let bestDist = Infinity;
+                for (let i = 0; i < list.length; i++) {
+                    const f = list[i];
+                    if (f && !f.disabled && Math.abs(Number(f.gain) || 0) < 0.05) {
+                        const dist = Math.abs(Math.log(Math.max(20, Number(f.freq) || 1000)) - logTarget);
+                        if (dist < bestDist) {
+                            bestDist = dist;
+                            idx = i;
+                        }
+                    }
+                }
+                if (idx < 0 && list.length < 20) {
+                    list.push({ type: cleanType, freq: cleanFreq, q: cleanQ, gain: cleanGain, disabled: !!disabled, baselineSlot: null });
+                    idx = list.length - 1;
+                } else if (idx < 0) {
+                    return null;
+                }
+            }
+
+            const existing = list[idx] || {};
+            list[idx] = {
+                ...existing,
+                type: cleanType,
+                freq: cleanFreq,
+                q: cleanQ,
+                gain: cleanGain,
+                disabled: !!disabled
+            };
+
+            if (eqSession.bypassed) {
+                setBypassState(false, false);
+            }
+            if (!eqSession.overlayEnabled && !eqSession.overlayDismissed) {
+                eqSession.overlayEnabled = true;
+                syncEqOverlayButton();
+            }
+
+            filtersToElem(list);
+            updateScopeIndicators();
+            applyEQ();
+            if (commit) {
+                flushPendingApplyEQ();
+                notifyEQCommit(reason || "eq-by-ear", true);
+                if (eqSession.editingPresetId) {
+                    scheduleAutoSave(false, true);
+                }
+            }
+            return { scope: targetScope, bandIndex: idx, filter: { ...list[idx] } };
+        },
+        removeBand: ({ scope, bandIndex, commit = true } = {}) => {
+            const targetScope = (scope === "L" || scope === "R" || scope === "LR") ? scope : eqSession.scope;
+            saveCurrentScopeDOM();
+            let list = eqSession.scopes[targetScope];
+            if (!Array.isArray(list) || !Number.isInteger(bandIndex) || bandIndex < 0 || bandIndex >= list.length) {
+                return false;
+            }
+            if (bandIndex < DEFAULT_EQ_FILTERS.length) {
+                const def = DEFAULT_EQ_FILTERS[bandIndex];
+                list[bandIndex] = { ...def, baselineSlot: bandIndex };
+            } else {
+                list.splice(bandIndex, 1);
+            }
+            if (eqSession.scope === targetScope) {
+                filtersToElem(list);
+            }
+            updateScopeIndicators();
+            applyEQ();
+            if (commit) {
+                flushPendingApplyEQ();
+                notifyEQCommit("eq-by-ear-remove", true);
+                if (eqSession.editingPresetId) {
+                    scheduleAutoSave(false, true);
+                }
+            }
+            return true;
+        },
+        playDemoTrack: (trackVal) => {
+            const eqTrackEl = document.querySelector("div.extra-panel .eq-track");
+            const playBtn = document.getElementById("play-button");
+            if (!playBtn) return false;
+            if (eqTrackEl && trackVal) {
+                const opt = eqTrackEl.querySelector(`option[value="${trackVal}"]`);
+                if (opt && eqTrackEl.value !== trackVal) {
+                    eqTrackEl.value = trackVal;
+                    eqTrackEl.dispatchEvent(new Event("change"));
+                }
+            }
+            if (!playBtn.classList.contains("playing")) {
+                playBtn.click();
+            }
+            return true;
         },
         toggleDemoPlay: () => {
             let audioState = window.mireEQBridge.getAudioState();
@@ -3975,14 +4141,7 @@ function addExtra() {
         }
     }
 
-    // Tone Generator Controls
-    let toneGeneratorFromInput = document.querySelector("div.settings-row input[name='tone-generator-from']");
-    let toneGeneratorToInput = document.querySelector("div.settings-row input[name='tone-generator-to']");
-    let toneGeneratorSlider = document.querySelector("div.eq-demo input[name='tone-generator-freq']");
-    let toneGeneratorText = document.querySelector("div.eq-demo .freq-text");
-    let toneGenRange = document.querySelector("div.settings-row[name='tone-gen-range']");
-    let toneGenSlider = document.querySelector("div.eq-demo[name='tone-gen-slider']");
-    let toneGeneratorOsc = null;
+    // Master Volume & Channel Balance Controls
 
     function emitVolumeState() {
         const muted = volumeIcon ? volumeIcon.classList.contains("muted") : false;
@@ -4094,7 +4253,7 @@ function addExtra() {
         });
     }
 
-    // Parallel Dual-Rail Biquad Filter Engine (Normal Dry/Wet + Blind Lab Bus A / Bus B click-free crossfade)
+    // Parallel Multi-Rail Biquad Filter Engine (Normal Dry/Wet + Blind Lab Bus A / B / C click-free crossfade)
     let activeSourceNode = null;
     let activeSourceBridges = [];
     let wetNodesL = [];
@@ -4103,6 +4262,9 @@ function addExtra() {
     let altNodesL = [];
     let altNodesR = [];
     let currentAltSig = "";
+    let thirdNodesL = [];
+    let thirdNodesR = [];
+    let currentThirdSig = "";
 
     function syncBlindMaskUI() {
         let locked = !!(blindAudioState.active && blindAudioState.masked);
@@ -4151,6 +4313,7 @@ function addExtra() {
             // Reset rail balances to unity and restore editor channel balance downstream
             applyRailBalance(wetBalL, wetBalR, 0);
             applyRailBalance(altBalL, altBalR, 0);
+            applyRailBalance(thirdBalL, thirdBalR, 0);
             let bal = Math.max(-10, Math.min(10, parseFloat(eqSession.balance) || 0));
             let leftDb = bal > 0 ? -bal : 0;
             let rightDb = bal < 0 ? bal : 0;
@@ -4180,38 +4343,43 @@ function addExtra() {
 
     function syncAudioGainTargets(immediate) {
         let now = audioContext.currentTime;
-        let dryTarget, wetTarget, altTarget, safetyTarget;
+        let dryTarget, wetTarget, altTarget, thirdTarget, safetyTarget;
 
         if (blindAudioState.active) {
-            let pair = computePairAudioGainState(blindAudioState.profileA, blindAudioState.profileB);
+            let pair = computePairAudioGainState(blindAudioState.profileA, blindAudioState.profileB, blindAudioState.profileC);
             dryTarget = 0;
             wetTarget = blindAudioState.slot === "A" ? Math.pow(10, pair.autoGainA / 20) : 0;
             altTarget = blindAudioState.slot === "B" ? Math.pow(10, pair.autoGainB / 20) : 0;
+            thirdTarget = (blindAudioState.slot === "C" && blindAudioState.profileC) ? Math.pow(10, (pair.autoGainC || 0) / 20) : 0;
             safetyTarget = Math.pow(10, pair.sharedSafetyDb / 20);
         } else {
             let state = computeAudioGainState();
             dryTarget = (eqSession.bypassed || !state.hasActive) ? 1 : 0;
             wetTarget = (!eqSession.bypassed && state.hasActive) ? Math.pow(10, state.autoGainDb / 20) : 0;
             altTarget = 0;
+            thirdTarget = 0;
             safetyTarget = Math.pow(10, state.sharedSafetyDb / 20);
         }
 
         dryGain.gain.cancelScheduledValues(now);
         wetGain.gain.cancelScheduledValues(now);
         altGain.gain.cancelScheduledValues(now);
+        thirdGain.gain.cancelScheduledValues(now);
         safetyGain.gain.cancelScheduledValues(now);
 
         if (immediate) {
             dryGain.gain.setValueAtTime(dryTarget, now);
             wetGain.gain.setValueAtTime(wetTarget, now);
             altGain.gain.setValueAtTime(altTarget, now);
+            thirdGain.gain.setValueAtTime(thirdTarget, now);
             safetyGain.gain.setValueAtTime(safetyTarget, now);
         } else {
-            // Smooth 6-7 ms time-constant (~18-21 ms settle): click-free and immune to rapid A/B clicks
+            // Smooth 6-7 ms time-constant (~18-21 ms settle): click-free and immune to rapid A/B/C clicks
             let tau = blindAudioState.active ? 0.006 : 0.007;
             dryGain.gain.setTargetAtTime(dryTarget, now, tau);
             wetGain.gain.setTargetAtTime(wetTarget, now, tau);
             altGain.gain.setTargetAtTime(altTarget, now, tau);
+            thirdGain.gain.setTargetAtTime(thirdTarget, now, tau);
             safetyGain.gain.setTargetAtTime(safetyTarget, now, tau);
         }
     }
@@ -4290,12 +4458,13 @@ function addExtra() {
 
     const wetRailRef = { inputSplit: wetInputSplit, balL: wetBalL, balR: wetBalR, nodesL: wetNodesL, nodesR: wetNodesR, sig: currentWetSig };
     const altRailRef = { inputSplit: altInputSplit, balL: altBalL, balR: altBalR, nodesL: altNodesL, nodesR: altNodesR, sig: currentAltSig };
+    const thirdRailRef = { inputSplit: thirdInputSplit, balL: thirdBalL, balR: thirdBalR, nodesL: thirdNodesL, nodesR: thirdNodesR, sig: currentThirdSig };
 
     function syncStereoRailFromProfile(slot, profile) {
         let scopes = (profile && profile.scopes) || { LR: [], L: [], R: [] };
         let rawL = (scopes.LR || []).concat(scopes.L || []);
         let rawR = (scopes.LR || []).concat(scopes.R || []);
-        let ref = slot === "B" ? altRailRef : wetRailRef;
+        let ref = slot === "C" ? thirdRailRef : (slot === "B" ? altRailRef : wetRailRef);
         syncStereoBiquadRail(ref, rawL, rawR);
         applyRailBalance(ref.balL, ref.balR, profile ? profile.balance : 0);
     }
@@ -4304,6 +4473,9 @@ function addExtra() {
         if (blindAudioState.active) {
             syncStereoRailFromProfile("A", blindAudioState.profileA);
             syncStereoRailFromProfile("B", blindAudioState.profileB);
+            if (blindAudioState.profileC) {
+                syncStereoRailFromProfile("C", blindAudioState.profileC);
+            }
             return;
         }
         let rawL = getScopeFilters("LR", true, true).concat(getScopeFilters("L", true, true));
@@ -4312,7 +4484,7 @@ function addExtra() {
     }
 
     function applyFilters(audioCtx, inputNode) {
-        if (inputNode && (inputNode !== activeSourceNode || inputNode === toneGeneratorOsc)) {
+        if (inputNode && inputNode !== activeSourceNode) {
             if (activeSourceNode) {
                 try { activeSourceNode.disconnect(); } catch (_) {}
             }
@@ -4321,7 +4493,7 @@ function addExtra() {
             activeSourceNode = inputNode;
 
             try { inputNode.disconnect(); } catch (_) {}
-            if (inputNode == pinkNoiseSource || inputNode == toneGeneratorOsc) {
+            if (inputNode == pinkNoiseSource) {
                 const splitter = audioCtx.createChannelSplitter(2);
                 const merger = audioCtx.createChannelMerger(2);
                 inputNode.connect(splitter);
@@ -4360,7 +4532,7 @@ function addExtra() {
         let playBtn = document.getElementById("play-button");
 
         audioEl.addEventListener("timeupdate", () => {
-            if (currentAudio !== audioEl || toneGenActive) return;
+            if (currentAudio !== audioEl) return;
             if (songTimeText) songTimeText.innerText = formatTime(audioEl.currentTime);
             if (songProgressSlider) {
                 songProgressSlider.value = (audioEl.duration && isFinite(audioEl.duration))
@@ -4395,10 +4567,7 @@ function addExtra() {
         if (uploadedObjectURL) {
             URL.revokeObjectURL(uploadedObjectURL);
         }
-        if (toneGenActive && toneGeneratorOsc) {
-            try { toneGeneratorOsc.stop(); } catch (_) {}
-            toneGeneratorOsc = null;
-        } else if (currentAudio && typeof currentAudio.pause === "function") {
+        if (currentAudio && typeof currentAudio.pause === "function") {
             currentAudio.pause();
             currentAudio.currentTime = 0;
         }
@@ -4478,7 +4647,7 @@ function addExtra() {
 
         if (songProgressSlider) {
             songProgressSlider.addEventListener("input", () => {
-                if (!toneGenActive && demoAudio && currentAudio === demoAudio && demoAudio.duration && isFinite(demoAudio.duration)) {
+                if (demoAudio && currentAudio === demoAudio && demoAudio.duration && isFinite(demoAudio.duration)) {
                     demoAudio.currentTime = (songProgressSlider.value / 100) * demoAudio.duration;
                 }
             });
@@ -4501,32 +4670,20 @@ function addExtra() {
             if (!eqTrack) return;
             switch (eqTrack.value) {
                 default:
-                    toneGenActive = false;
-                    toneGenRange.classList.add("hidden");
-                    toneGenSlider.classList.add("hidden");
                     demoAudio = pinkNoiseAudio;
                     demoSource = pinkNoiseSource;
                     break;
                 case "scarlet":
-                    toneGenActive = false;
-                    toneGenRange.classList.add("hidden");
-                    toneGenSlider.classList.add("hidden");
                     demoAudio = scarletFireAudio;
                     demoSource = scarletFireSource;
                     break;
                 case "song-preview":
                     if (!previewAudio || !previewSource || !previewTrackMeta) {
                         eqTrack.value = "pink";
-                        toneGenActive = false;
-                        toneGenRange.classList.add("hidden");
-                        toneGenSlider.classList.add("hidden");
                         demoAudio = pinkNoiseAudio;
                         demoSource = pinkNoiseSource;
                         break;
                     }
-                    toneGenActive = false;
-                    toneGenRange.classList.add("hidden");
-                    toneGenSlider.classList.add("hidden");
                     demoAudio = previewAudio;
                     demoSource = previewSource;
                     break;
@@ -4536,23 +4693,12 @@ function addExtra() {
                             showGraphNotice("Please upload an audio file first.");
                         }
                         eqTrack.value = "pink";
-                        toneGenActive = false;
-                        toneGenRange.classList.add("hidden");
-                        toneGenSlider.classList.add("hidden");
                         demoAudio = pinkNoiseAudio;
                         demoSource = pinkNoiseSource;
                         break;
                     }
-                    toneGenActive = false;
-                    toneGenRange.classList.add("hidden");
-                    toneGenSlider.classList.add("hidden");
                     demoAudio = uploadedAudio;
                     demoSource = uploadedSource;
-                    break;
-                case "tone":
-                    toneGenActive = true;
-                    toneGenRange.classList.remove("hidden");
-                    toneGenSlider.classList.remove("hidden");
                     break;
             }
         };
@@ -4562,10 +4708,7 @@ function addExtra() {
             if (typeof externalYieldCallback === "function") {
                 try { externalYieldCallback(); } catch (_) {}
             }
-            if (toneGenActive && toneGeneratorOsc) {
-                try { currentSource.stop(); } catch (_) {}
-                toneGeneratorOsc = null;
-            } else if (currentAudio && typeof currentAudio.pause === "function") {
+            if (currentAudio && typeof currentAudio.pause === "function") {
                 currentAudio.pause();
                 currentAudio.currentTime = 0;
             }
@@ -4575,34 +4718,15 @@ function addExtra() {
             resetDemoTransportUI();
 
             resolveDemoTrack();
-            if (!toneGenActive) {
-                currentAudio = demoAudio;
-                currentSource = demoSource;
-                if (currentSource) updateAudioFilters();
-            }
+            currentAudio = demoAudio;
+            currentSource = demoSource;
+            if (currentSource) updateAudioFilters();
             emitEQBridge({ type: "audio-state" });
-        });
-
-        toneGeneratorSlider.addEventListener("input", () => {
-            let from = Math.min(Math.max(parseInt(toneGeneratorFromInput.value) || 20, 20), 20000);
-            let to = Math.min(Math.max(parseInt(toneGeneratorToInput.value) || 20000, from), 20000);
-            let position = parseFloat(toneGeneratorSlider.value) || 0;
-            let freq = Math.round(Math.exp(
-                Math.log(from) + (Math.log(to) - Math.log(from)) * position));
-            toneGeneratorText.innerText = freq;
-            if (toneGeneratorOsc) {
-                let t = audioContext.currentTime;
-                toneGeneratorOsc.frequency.cancelScheduledValues(t);
-                toneGeneratorOsc.frequency.setTargetAtTime(freq, t, 0.05);
-            }
         });
 
         playButton.addEventListener("click", () => {
             if (playButton.classList.contains("playing")) {
-                if (toneGenActive && toneGeneratorOsc) {
-                    try { currentSource.stop(); } catch (_) {}
-                    toneGeneratorOsc = null;
-                } else if (demoAudio) {
+                if (demoAudio) {
                     demoAudio.pause();
                     demoAudio.currentTime = 0;
                 }
@@ -4616,19 +4740,10 @@ function addExtra() {
                 }
                 audioContext.resume();
                 resolveDemoTrack();
-                if (toneGenActive) {
-                    toneGeneratorOsc = audioContext.createOscillator();
-                    toneGeneratorOsc.type = "sine";
-                    toneGeneratorOsc.frequency.value = parseInt(toneGeneratorText.innerText) || 20;
-                    currentSource = toneGeneratorOsc;
-                    updateAudioFilters();
-                    currentSource.start();
-                } else {
-                    currentAudio = demoAudio;
-                    currentSource = demoSource;
-                    updateAudioFilters();
-                    currentAudio.play();
-                }
+                currentAudio = demoAudio;
+                currentSource = demoSource;
+                updateAudioFilters();
+                currentAudio.play();
                 isPlayingAudio = true;
                 playButton.classList.add("playing");
                 playButton.innerHTML = SVG_ICON.pause;
@@ -4658,10 +4773,7 @@ function addExtra() {
                     externalYieldCallback = null;
                     try { prevYield(); } catch (_) {}
                 }
-                if (toneGenActive && toneGeneratorOsc) {
-                    try { toneGeneratorOsc.stop(); } catch (_) {}
-                    toneGeneratorOsc = null;
-                } else if (demoAudio && !demoAudio.paused) {
+                if (demoAudio && !demoAudio.paused) {
                     demoAudio.pause();
                     demoAudio.currentTime = 0;
                 }
@@ -4748,10 +4860,7 @@ function addExtra() {
                     externalYieldCallback = null;
                     try { prevYield(); } catch (_) {}
                 }
-                if (toneGenActive && toneGeneratorOsc) {
-                    try { toneGeneratorOsc.stop(); } catch (_) {}
-                    toneGeneratorOsc = null;
-                } else if (demoAudio && !demoAudio.paused) {
+                if (demoAudio && !demoAudio.paused) {
                     demoAudio.pause();
                     demoAudio.currentTime = 0;
                 }
@@ -4759,7 +4868,6 @@ function addExtra() {
                     resetDemoTransportUI();
                 }
                 externalYieldCallback = typeof onYield === "function" ? onYield : null;
-                toneGenActive = false;
                 currentAudio = audioEl;
                 currentSource = sourceNode;
                 applyFilters(audioContext, sourceNode);

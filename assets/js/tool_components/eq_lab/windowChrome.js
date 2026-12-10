@@ -2,15 +2,15 @@
 
 import { WINDOW_STORAGE_KEY } from "./constants.js";
 
-const MIN_WIDTH = 400;
-const MIN_HEIGHT = 380;
+const MIN_WIDTH = 420;
+const MIN_HEIGHT = 440;
 const MIN_MINI_WIDTH = 260;
 
 export function defaultWindowState() {
     const vw = Math.max(window.innerWidth || 1280, 900);
     const vh = Math.max(window.innerHeight || 800, 640);
-    const width = Math.min(500, vw - 48);
-    const height = Math.min(495, vh - 72);
+    const width = Math.min(530, vw - 48);
+    const height = Math.min(560, vh - 72);
     const sidebar = document.querySelector("div.extra-panel, section.parts-left, div.controls");
     const sidebarRight = (sidebar && sidebar.getBoundingClientRect().width > 0)
         ? Math.round(sidebar.getBoundingClientRect().right)

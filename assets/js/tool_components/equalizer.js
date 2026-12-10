@@ -206,32 +206,32 @@ Equalizer = (function() {
         return Math.max(-24, Math.min(12, offsetDb));
     };
 
-    // Unified app-wide pair-wise BS.1770-4 K-weighted loudness matching & shared anti-clipping headroom
-    // Used identically for normal Flat vs. EQ bypass and Blind Lab Profile A vs. Profile B
-    let calc_pair_gain_state = function (chainA, chainB, sampleRate, masterVolFraction) {
+    // Unified app-wide multi-rail BS.1770-4 K-weighted loudness matching & shared anti-clipping headroom
+    // Supports 2 rails (Flat vs. EQ bypass, ABX, 2-way Preference) or 3 rails (3-way Blind Preference)
+    let calc_multi_gain_state = function (chains, sampleRate, masterVolFraction) {
         let sr = sampleRate || config.DefaultSampleRate;
-        let aL = (chainA && chainA.L) || [];
-        let aR = (chainA && chainA.R) || [];
-        let aBal = (chainA && Number.isFinite(Number(chainA.balance))) ? Number(chainA.balance) : 0;
+        let list = Array.isArray(chains) ? chains : [];
+        let autoGains = [];
+        let peakPreamps = [];
+        let worstMatchedBoostDb = 0;
 
-        let bL = (chainB && chainB.L) || [];
-        let bR = (chainB && chainB.R) || [];
-        let bBal = (chainB && Number.isFinite(Number(chainB.balance))) ? Number(chainB.balance) : 0;
+        for (let i = 0; i < list.length; ++i) {
+            let ch = list[i] || {};
+            let chL = ch.L || [];
+            let chR = ch.R || [];
+            let chBal = Number.isFinite(Number(ch.balance)) ? Number(ch.balance) : 0;
 
-        let autoGainA = calc_loudness_offset(aL, aR, sr, aBal);
-        let autoGainB = calc_loudness_offset(bL, bR, sr, bBal);
+            let autoGain = calc_loudness_offset(chL, chR, sr, chBal);
+            let pL = calc_filters_preamp(chL, sr);
+            let pR = calc_filters_preamp(chR, sr);
+            let peak = Math.max(-pL, -pR);
 
-        let pAL = calc_filters_preamp(aL, sr);
-        let pAR = calc_filters_preamp(aR, sr);
-        let pBL = calc_filters_preamp(bL, sr);
-        let pBR = calc_filters_preamp(bR, sr);
-
-        let peakA = Math.max(-pAL, -pAR);
-        let peakB = Math.max(-pBL, -pBR);
-
-        let maxNetPeakA = peakA + autoGainA;
-        let maxNetPeakB = peakB + autoGainB;
-        let worstMatchedBoostDb = Math.max(0, maxNetPeakA, maxNetPeakB);
+            autoGains.push(autoGain);
+            peakPreamps.push(Math.min(pL, pR));
+            if (peak + autoGain > worstMatchedBoostDb) {
+                worstMatchedBoostDb = peak + autoGain;
+            }
+        }
 
         let volFrac = Number.isFinite(Number(masterVolFraction))
             ? Math.max(0, Math.min(1, Number(masterVolFraction)))
@@ -241,12 +241,22 @@ Equalizer = (function() {
         let overflowDb = Math.max(0, worstMatchedBoostDb - freeHeadroomDb);
 
         return {
-            autoGainA: autoGainA,
-            autoGainB: autoGainB,
-            peakPreampA: Math.min(pAL, pAR),
-            peakPreampB: Math.min(pBL, pBR),
+            autoGains: autoGains,
+            peakPreamps: peakPreamps,
+            autoGainA: autoGains[0] || 0,
+            autoGainB: autoGains[1] || 0,
+            autoGainC: autoGains[2] || 0,
+            peakPreampA: peakPreamps[0] || 0,
+            peakPreampB: peakPreamps[1] || 0,
+            peakPreampC: peakPreamps[2] || 0,
             sharedSafetyDb: overflowDb > 0 ? -overflowDb : 0
         };
+    };
+
+    // Unified app-wide pair-wise BS.1770-4 K-weighted loudness matching & shared anti-clipping headroom
+    // Used identically for normal Flat vs. EQ bypass and Blind Lab Profile A vs. Profile B
+    let calc_pair_gain_state = function (chainA, chainB, sampleRate, masterVolFraction) {
+        return calc_multi_gain_state([chainA, chainB], sampleRate, masterVolFraction);
     };
 
     /* AutoEQ disabled for MIRE workflow (preserved for future use)
@@ -372,6 +382,7 @@ Equalizer = (function() {
         calc_preamp,
         calc_filters_preamp,
         calc_loudness_offset,
+        calc_multi_gain_state,
         calc_pair_gain_state,
         apply,
         as_graphic_eq
