@@ -119,7 +119,7 @@
         tab: "models",
         selectors: ["div.targets", "div.customDF"],
         pad: -4,
-        placement: "top",
+        placement: "top-start",
         items: [
           { label: "Reference Views", text: "Switch between 10 dB downwards tilt and flat Fc-Construct DF-HRTF." },
           { label: "Preference sliders", text: "Click + to adjust Tilt, Bass, Treble, or Ear Gain and save custom views." }
@@ -129,10 +129,16 @@
         id: "tools",
         title: "Analysis & Sharing",
         tab: "models",
-        selectors: ["div.tools"],
+        selectors: [
+          "div.tools > div.copy-url",
+          "div.tools > div.yscaler",
+          "div.tools > div.zoom",
+          "div.tools > div.normalize",
+          "div.tools > div.miscTools"
+        ],
         scrollPrimaryTop: true,
         pad: -4,
-        placement: "bottom-start",
+        placement: "bottom",
         items: [
           { label: "Analysis", text: "Inspect (cursor readout), Calculate (band average), Spread (seating variance), and Normalize (default 500 Hz)." },
           { label: "Similar", text: "Find the 5 closest headphones to any single plotted curve or target." },
@@ -168,8 +174,9 @@
         items: [
           { label: "Song Search & Tab Capture", text: "No local files? Pull up 30-second song previews from iTunes or route audio straight from another browser tab (like YouTube or Spotify) into the EQ." },
           { label: "Music Player", text: "Load your local music library to test your EQ across all your tracks." },
+          { label: "EQ Lab", text: "Open the advanced EQ panel for a branching edit history tree and double-blind ABX / preference testing." },
           { label: "Uploads", text: "Test with a select track or compare against unique FRs or targets." },
-          { label: "Stems (FOH Mixer)", text: "Split a song locally into 4 or 6 instruments (vocals, drums, bass, etc.) to practice EQing individual parts." }
+          { label: "Stems", text: "Split a song locally into 4 or 6 instruments (vocals, drums, bass, etc.) to practice EQing individual parts." }
         ]
       },
       {
@@ -180,8 +187,7 @@
         pad: 4,
         placement: "bottom-end",
         items: [
-          { label: "7 built-in themes", text: "Click the theme icon beside Guide to cycle through Dark, Light, Dracula, Monokai, Tokyo Night, TR-808, and Rosé Pine." },
-          { label: "Full-app styling", text: "Applies across the graph, 4K exports, and every floating tool, and remembers your pick automatically." }
+          { label: "7 built-in themes", text: "Click the theme icon beside Guide to cycle through Dark, Light, Dracula, Monokai, Tokyo Night, TR-808, and Rosé Pine." }
         ]
       }
     ],
@@ -214,6 +220,7 @@
     guideBtn: null,
     prevTab: null,
     prevDrawerPanel: null,
+    tourOpenedPrefAdj: false,
     rafId: null
   };
 
@@ -812,6 +819,19 @@
       switchSidebarTab(step.tab);
     }
 
+    const prefToggleBtn = document.querySelector("div.targets button.pref-adj-toggle");
+    if (step.id === "reference") {
+      if (prefToggleBtn && prefToggleBtn.getAttribute("aria-expanded") !== "true") {
+        prefToggleBtn.click();
+        state.tourOpenedPrefAdj = true;
+      }
+    } else if (state.tourOpenedPrefAdj) {
+      if (prefToggleBtn && prefToggleBtn.getAttribute("aria-expanded") === "true") {
+        prefToggleBtn.click();
+      }
+      state.tourOpenedPrefAdj = false;
+    }
+
     const sels = step.selectors || [];
     const targetInSecondary =
       step.tab === "extra" ||
@@ -999,6 +1019,13 @@
       const panels = document.querySelector("[data-focused-panel]");
       if (panels) panels.setAttribute("data-focused-panel", state.prevDrawerPanel);
       state.prevDrawerPanel = null;
+    }
+    if (state.tourOpenedPrefAdj) {
+      const prefToggleBtn = document.querySelector("div.targets button.pref-adj-toggle");
+      if (prefToggleBtn && prefToggleBtn.getAttribute("aria-expanded") === "true") {
+        prefToggleBtn.click();
+      }
+      state.tourOpenedPrefAdj = false;
     }
 
     updateGuideButtonSelected();

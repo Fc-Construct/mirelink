@@ -159,7 +159,7 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
     function updateMiniBarUI() {
         if (!mounted) return;
         const stems = audioBus?.getStems() || [];
-        dom.miniTitle.textContent = sourceTrack ? sourceTrack.title : "FOH Stem Mixer";
+        dom.miniTitle.textContent = sourceTrack ? sourceTrack.title : "Stem Mixer";
         const soloed = stems.filter((s) => s.solo).map((s) => s.name);
         if (currentView === "console" && stems.length) {
             dom.miniTag.textContent = soloed.length ? `Solo: ${soloed.join(", ")}` : `${state.stemCount}-Stem`;
@@ -462,7 +462,7 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
     // ---------- Mode, Mount & Wiring ----------
     function setMode(nextMode) {
         if (nextMode !== "closed" && !isDesktop()) {
-            notify("FOH Stem Mixer works on desktop only.");
+            notify("Stem Mixer works on desktop only.");
             return;
         }
         if (nextMode !== "closed") ensureMounted();
@@ -934,13 +934,13 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
 
     // ---------- Public API & Viewport Guard ----------
     window.openStemMixer = (mode = "expanded") => {
-        if (!isDesktop()) return notify("FOH Stem Mixer works on desktop only.");
+        if (!isDesktop()) return notify("Stem Mixer works on desktop only.");
         setMode(mode === "minimized" ? "minimized" : "expanded");
         refreshEqDemoGrabButton();
     };
     window.closeStemMixer = () => { if (mounted) setMode("closed"); };
     window.toggleStemMixer = () => {
-        if (!isDesktop()) return notify("FOH Stem Mixer works on desktop only.");
+        if (!isDesktop()) return notify("Stem Mixer works on desktop only.");
         if (!mounted || state.mode === "closed") {
             setMode("expanded");
             refreshEqDemoGrabButton();
@@ -949,7 +949,7 @@ import { buildStemMixerMarkup, queryStemMixerDom } from "./template.js";
         }
     };
     window.openStemMixerWithTrack = (trackInfo) => {
-        if (!isDesktop()) return notify("FOH Stem Mixer works on desktop only.");
+        if (!isDesktop()) return notify("Stem Mixer works on desktop only.");
         setMode("expanded");
         refreshEqDemoGrabButton();
         if (trackInfo && (trackInfo.file || trackInfo.url)) loadAudioSource(trackInfo);

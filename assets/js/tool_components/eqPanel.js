@@ -326,7 +326,7 @@ function addExtra() {
         sendDemoToStemsBtn.addEventListener("click", () => {
             if (window.matchMedia && window.matchMedia("(max-width: 1000px)").matches) {
                 if (typeof showGraphNotice === "function") {
-                    showGraphNotice("FOH Stem Mixer works on desktop only.");
+                    showGraphNotice("Stem Mixer works on desktop only.");
                 }
                 return;
             }

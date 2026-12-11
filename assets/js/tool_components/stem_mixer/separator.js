@@ -122,7 +122,7 @@ export async function runStemSeparation(audioCtx, clipBuffer, stemCount, abortSi
         stemMap[stemId] = arraysToAudioBuffer(audioCtx, ch.left, ch.right);
     });
 
-    onProgress?.("Wiring FOH channel strips...", 100);
+    onProgress?.("Wiring mixer channel strips...", 100);
     return {
         stemMap,
         backend: (workerResult.backend || "wasm").toUpperCase()

@@ -19,12 +19,12 @@ export function buildStemMixerMarkup() {
             <div class="sm-header sm-expanded-only">
                 <div class="sm-title-group">
                     <span class="sm-title-icon">${SVG.sliders}</span>
-                    <span class="sm-title-text">FOH Stem Mixer</span>
+                    <span class="sm-title-text">Stem Mixer</span>
                 </div>
                 <div class="sm-header-actions">
-                    <button type="button" class="sm-icon-btn sm-info-btn" aria-expanded="false" title="About FOH Stem Mixer">ⓘ</button>
+                    <button type="button" class="sm-icon-btn sm-info-btn" aria-expanded="false" title="About Stem Mixer">ⓘ</button>
                     <button type="button" class="sm-icon-btn sm-minimize-btn" title="Minimize console">${SVG.minimize}</button>
-                    <button type="button" class="sm-icon-btn sm-close-btn" title="Close FOH Stem Mixer">${SVG.close}</button>
+                    <button type="button" class="sm-icon-btn sm-close-btn" title="Close Stem Mixer">${SVG.close}</button>
 
                     <div class="sm-popover sm-info-popover hidden" role="tooltip">
                         <p><strong>Local Processing:</strong> Uses Demucs v4 (HTDemucs) directly on your device. Chrome/Edge/Brave use fast WebGPU acceleration; Firefox runs safely on CPU (WASM), which is slower. Your audio files stay on your computer and are never uploaded.</p>
@@ -217,17 +217,17 @@ export function buildStemMixerMarkup() {
             <div class="sm-mini-bar sm-minimized-only">
                 <div class="sm-mini-info">
                     <span class="sm-title-icon">${SVG.sliders}</span>
-                    <span class="sm-mini-title">FOH Stem Mixer</span>
+                    <span class="sm-mini-title">Stem Mixer</span>
                     <span class="sm-mini-tag">Setup</span>
                 </div>
                 <div class="sm-mini-controls">
                     <button type="button" class="sm-icon-btn sm-mini-play-btn" title="Play / Pause" disabled>${SVG.play}</button>
-                    <button type="button" class="sm-icon-btn sm-expand-btn" title="Expand FOH Stem Mixer">${SVG.expand}</button>
-                    <button type="button" class="sm-icon-btn sm-mini-close-btn" title="Close FOH Stem Mixer">${SVG.close}</button>
+                    <button type="button" class="sm-icon-btn sm-expand-btn" title="Expand Stem Mixer">${SVG.expand}</button>
+                    <button type="button" class="sm-icon-btn sm-mini-close-btn" title="Close Stem Mixer">${SVG.close}</button>
                 </div>
             </div>
 
-            <div class="sm-drop-overlay hidden">Drop audio file to load in FOH Stem Mixer</div>
+            <div class="sm-drop-overlay hidden">Drop audio file to load in Stem Mixer</div>
         </div>
 
         <input type="file" class="sm-file-input" accept="audio/*" style="display:none" />

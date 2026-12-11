@@ -2480,7 +2480,7 @@
                         <button type="button" class="mp-btn mp-reconnect-btn hidden" title="Restore read access or re-link saved tracks">Reconnect</button>
                         <button type="button" class="mp-btn mp-song-search-btn mas-search-trigger" title="Search any song (30-second 256 kbps AAC preview)">Search</button>
                         <button type="button" class="mp-btn mp-tab-capture-btn mas-capture-trigger" data-short-label="Tab Audio" title="Capture live audio from any browser tab (YouTube, Spotify Web, etc.)"><span>Tab Audio</span></button>
-                        <button type="button" class="mp-btn mp-send-stems-btn" title="Send active track to FOH Stem Mixer">${SVG.stems}<span>Stems</span></button>
+                        <button type="button" class="mp-btn mp-send-stems-btn" title="Send active track to Stem Mixer">${SVG.stems}<span>Stems</span></button>
                         <button type="button" class="mp-btn mp-add-files-btn" title="Add local audio files">+ Files</button>
                         <button type="button" class="mp-btn mp-add-folder-btn" title="Scan a local music folder">+ Folder</button>
                         <button type="button" class="mp-icon-btn mp-info-btn" aria-expanded="false" title="Persistence & browser info">ⓘ</button>
@@ -2869,7 +2869,7 @@
                 const trk = tracks.find(t => t.id === currentTrackId) || getVisibleTracks()[0];
                 if (!trk) {
                     window.openStemMixer?.("expanded");
-                    notify("Add or play a track first, or drop a file into the FOH Stem Mixer.");
+                    notify("Add or play a track first, or drop a file into the Stem Mixer.");
                     return;
                 }
                 const file = await resolveTrackFile(trk);

@@ -1165,7 +1165,7 @@ export function createTabCapture({ onStateChange, onSendToStems, onNotice }) {
             stemsBtn.type = "button";
             stemsBtn.className = "mtc-btn mtc-clip-stems";
             stemsBtn.textContent = "Stems";
-            stemsBtn.title = "Send clip to FOH Stem Mixer (RAM-only)";
+            stemsBtn.title = "Send clip to Stem Mixer (RAM-only)";
             stemsBtn.addEventListener("click", () => sendClipToStems(clip));
 
             const delBtn = document.createElement("button");

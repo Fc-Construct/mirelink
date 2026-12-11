@@ -20,13 +20,13 @@ import { createTabCapture, isTabCaptureSupported } from "./tabCapture.js";
 
     function sendToStems(trackInfo) {
         if (window.matchMedia && window.matchMedia("(max-width: 1000px)").matches) {
-            notify("FOH Stem Mixer works on desktop only.");
+            notify("Stem Mixer works on desktop only.");
             return;
         }
         if (typeof window.openStemMixerWithTrack === "function") {
             window.openStemMixerWithTrack(trackInfo);
         } else {
-            notify("FOH Stem Mixer is still loading.");
+            notify("Stem Mixer is still loading.");
         }
     }
 
